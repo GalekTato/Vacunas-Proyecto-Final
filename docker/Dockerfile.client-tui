@@ -1,0 +1,10 @@
+FROM eclipse-temurin:21-jre
+
+ENV TERM=xterm-256color \
+    COLORTERM=truecolor \
+    LANG=C.UTF-8
+
+WORKDIR /app
+COPY client-tui/target/vacunas-client-tui.jar /app/vacunas-client-tui.jar
+
+ENTRYPOINT ["java", "-jar", "/app/vacunas-client-tui.jar"]

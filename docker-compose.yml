@@ -1,0 +1,50 @@
+services:
+  server:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.server
+    container_name: vacunas-server
+    ports:
+      - "5050:5050"
+    volumes:
+      - ./server/data:/app/data
+    networks:
+      vacunas-net:
+        ipv4_address: 172.28.0.10
+
+  client-maq2:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.client-tui
+    container_name: vacunas-client-maq2
+    depends_on:
+      - server
+    stdin_open: true
+    tty: true
+    profiles: ["clients"]
+    command: ["--tui", "--host", "172.28.0.10", "--port", "5050", "--theme", "mocha", "--name", "Maq2-Docker"]
+    networks:
+      vacunas-net:
+        ipv4_address: 172.28.0.20
+
+  client-maq3:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.client-tui
+    container_name: vacunas-client-maq3
+    depends_on:
+      - server
+    stdin_open: true
+    tty: true
+    profiles: ["clients"]
+    command: ["--tui", "--host", "172.28.0.10", "--port", "5050", "--theme", "latte", "--name", "Maq3-Docker"]
+    networks:
+      vacunas-net:
+        ipv4_address: 172.28.0.30
+
+networks:
+  vacunas-net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.28.0.0/24

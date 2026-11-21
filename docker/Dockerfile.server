@@ -1,0 +1,16 @@
+FROM eclipse-temurin:21-jre
+
+WORKDIR /app
+COPY server/target/vacunas-server.jar /app/vacunas-server.jar
+COPY server/data/pacientes.txt /app/data/pacientes.txt
+
+VOLUME ["/app/data"]
+EXPOSE 5050
+
+ENTRYPOINT ["java", \
+    "-Dorg.slf4j.simpleLogger.showThreadName=true", \
+    "-Dorg.slf4j.simpleLogger.showDateTime=true", \
+    "-jar", "/app/vacunas-server.jar", \
+    "--bind", "0.0.0.0", \
+    "--port", "5050", \
+    "--data-file", "/app/data/pacientes.txt"]

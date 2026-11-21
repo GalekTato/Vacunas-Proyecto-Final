@@ -1,0 +1,15 @@
+Nieves, Casco, Ramirez; 27/09/2020; hepatitis B, 25/05/2023, varicela, 22/01/2021, triple viral, 14/12/2022; tetanos, 22/10/2027, difteria, 07/11/2027
+Juan de Dios, Hernandez; 14/04/2019; sarampion, 12/07/2026, varicela, 22/01/2021, triple viral, 22/01/2021; .
+Maria de Jesus, De la Torre, Cazares; 27/09/2026; ; sarampion, 25/05/2027, tetanos, 22/01/2027, triple viral, 14/12/2027
+Gael, Razo, Montanez; 12/06/2024; sarampion, 23/03/2026, varicela, 01/10/2026, triple viral, 14/12/2025; hepatitis b, 22/02/2027
+Oscar, Garcia, Vera; 24/02/2025; sarampion, 23/03/2025, varicela, 01/11/2026, triple viral, 14/10/2025; hepatitis b, 22/02/2028
+Alma Sofia Torres; 08/01/2021; ; .
+Bruno Castillo Perez; 19/02/2018; hepatitis B, 10/03/2018, polio, 18/04/2018, varicela, 25/08/2018; triple viral, 14/11/2026
+Camila Fernandez Ruiz; 30/04/2022; sarampion, 07/10/2026, influenza, 08/10/2026; refuerzo DPT, 30/10/2026, hepatitis A, 15/12/2026
+Diego Morales Leon; 17/05/2017; tuberculosis, 20/05/2017, hepatitis B, 20/05/2017, polio, 15/06/2017, varicela, 22/11/2017; tetanos, 10/01/2027
+Emilia Vargas Soto; 29/06/2020; influenza, 02/10/2026; ;
+Fernando Lopez Diaz; 11/07/2019; hepatitis B, 20/07/2019, triple viral, 13/01/2020; varicela, 18/11/2026, influenza, 05/12/2026
+Gabriela Hernandez Cruz; 05/08/2021; ; hepatitis A, 20/10/2026, triple viral, 05/02/2027
+Hugo Martinez Silva; 23/09/2016; tuberculosis, 25/09/2016, polio, 18/11/2016, hepatitis B, 23/03/2017, sarampion, 14/04/2017, varicela, 19/10/2017; tetanos, 06/11/2026, influenza, 15/12/2026
+Isabela Navarro Reyes; 14/10/2023; influenza, 01/10/2026, hepatitis A, 06/10/2026; refuerzo DPT, 14/10/2026
+Julian Ortega Mendez; 21/11/2018; hepatitis B, 25/11/2018, polio, 12/01/2019; sarampion, 21/11/2026, varicela, 12/12/2026

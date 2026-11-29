@@ -1,0 +1,1166 @@
+\documentclass[11pt,letterpaper]{article}
+
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[utf8]{inputenc}
+  \usepackage[T1]{fontenc}
+\fi
+\usepackage[spanish,provide=*]{babel}
+\AtBeginDocument{\renewcommand{\tablename}{Tabla}}
+
+\usepackage[margin=2.1cm,top=2.4cm,bottom=2.4cm]{geometry}
+\usepackage{microtype}
+\DisableLigatures{encoding = *, family = tt* }
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,backgrounds}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{listings}
+\usepackage{tcolorbox}
+\tcbuselibrary{skins,breakable}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{float}
+\usepackage{hyperref}
+
+% ==============================================================================
+% Paleta institucional académica y configuración tipográfica
+% ==============================================================================
+\definecolor{buapBlue}{HTML}{003B5C}
+\definecolor{buapAccent}{HTML}{1B6B93}
+\definecolor{sapphireInk}{HTML}{209FB5}
+\definecolor{peachInk}{HTML}{D96B27}
+\definecolor{tealInk}{HTML}{2B7A4B}
+\definecolor{softBg}{HTML}{F4F7FA}
+\definecolor{borderGray}{HTML}{CBD5E1}
+\definecolor{codeBg}{HTML}{F8FAFC}
+\definecolor{codeKeyword}{HTML}{0F4C81}
+\definecolor{codeString}{HTML}{2B7A4B}
+\definecolor{codeComment}{HTML}{64748B}
+\definecolor{pseudoBg}{HTML}{FBFDFE}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=buapBlue,
+  urlcolor=buapAccent,
+  citecolor=buapBlue,
+  pdftitle={Proyecto Final - Sistema Distribuido Cliente-Servidor de Vacunas Pediátricas},
+  pdfauthor={García Vera, López Momox, Mestizo Piedra, Razo Montañez}
+}
+
+\titleformat{\section}
+  {\Large\bfseries\color{buapBlue}}
+  {\thesection.}{0.6em}{}[\vspace{2pt}{\color{buapAccent}\titlerule[0.8pt]}]
+\titleformat{\subsection}
+  {\large\bfseries\color{buapAccent}}
+  {\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}
+  {\normalsize\bfseries\color{buapBlue}}
+  {\thesubsubsection}{0.6em}{}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{codeComment}\textsc{BUAP --- FCC | Programación Concurrente y Paralela}}
+\fancyhead[R]{\small\color{codeComment}\textsc{Proyecto Final (Otoño 2026)}}
+\fancyfoot[L]{\small\color{codeComment}Sistema Cliente-Servidor de Gestión de Vacunas Pediátricas}
+\fancyfoot[R]{\small\color{buapBlue}\textbf{\thepage}}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.4pt}
+
+\newtcolorbox{academicbox}[1][]{
+  colback=softBg,
+  colframe=buapBlue,
+  boxrule=0.8pt,
+  arc=4pt,
+  left=10pt,
+  right=10pt,
+  top=8pt,
+  bottom=8pt,
+  breakable,
+  #1
+}
+
+\lstdefinelanguage{JavaCustom}{
+  language=Java,
+  morekeywords={record,var,yield,sealed,permits},
+  sensitive=true
+}
+
+\lstdefinelanguage{PseudoConc}{
+  morekeywords={ALGORITHM,INPUT,OUTPUT,SHARED,LOCAL,COBEGIN,COEND,FOR,ALL,TO,DO,IN,PARALLEL,WAIT,SIGNAL,READ_LOCK,READ_UNLOCK,WRITE_LOCK,WRITE_UNLOCK,SYNCHRONIZED,TRY,FINALLY,CATCH,IF,THEN,ELSE,ELIF,END,WHILE,RETURN,TRUE,FALSE,AND,OR,NOT,BREAK,CONTINUE,LAUNCH_THREAD,THROW},
+  sensitive=true,
+  morecomment=[l]{//},
+  morestring=[b]"
+}
+
+\lstdefinestyle{javaStyle}{
+  language=JavaCustom,
+  backgroundcolor=\color{codeBg},
+  frame=single,
+  rulecolor=\color{borderGray},
+  basicstyle=\ttfamily\footnotesize,
+  keywordstyle=\color{codeKeyword}\bfseries,
+  stringstyle=\color{codeString},
+  commentstyle=\color{codeComment}\itshape,
+  numbers=left,
+  numberstyle=\tiny\color{codeComment},
+  numbersep=7pt,
+  breaklines=true,
+  breakatwhitespace=false,
+  showstringspaces=false,
+  tabsize=4,
+  xleftmargin=1.4em,
+  framexleftmargin=1.0em,
+  literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1
+           {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1
+           {ñ}{{\~n}}1 {Ñ}{{\~N}}1 {ü}{{\"u}}1 {Ü}{{\"U}}1
+           {¿}{{?`}}1 {¡}{{!`}}1
+}
+
+\lstdefinestyle{pseudoStyle}{
+  language=PseudoConc,
+  backgroundcolor=\color{pseudoBg},
+  frame=single,
+  rulecolor=\color{buapAccent},
+  basicstyle=\ttfamily\footnotesize,
+  keywordstyle=\color{buapBlue}\bfseries,
+  stringstyle=\color{codeString},
+  commentstyle=\color{codeComment}\itshape,
+  numbers=left,
+  numberstyle=\tiny\color{codeComment},
+  numbersep=7pt,
+  breaklines=true,
+  breakatwhitespace=true,
+  showstringspaces=false,
+  tabsize=2,
+  xleftmargin=1.4em,
+  framexleftmargin=1.0em,
+  literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1
+           {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1
+           {ñ}{{\~n}}1 {Ñ}{{\~N}}1 {ü}{{\"u}}1 {Ü}{{\"U}}1
+           {¿}{{?`}}1 {¡}{{!`}}1
+           {>=}{{$\ge$}}2 {<=}{{$\le$}}2 {!=}{{$\neq$}}2 {->}{{$\rightarrow$}}2
+}
+
+\lstset{style=javaStyle}
+
+\setlength{\parskip}{0.45em}
+\setlength{\parindent}{0pt}
+\setlength{\emergencystretch}{4em}
+\tolerance=1200
+\hbadness=2500
+
+\begin{document}
+
+% ==============================================================================
+% PORTADA FORMAL (Estilo académico BUAP — FCC)
+% ==============================================================================
+\begin{titlepage}
+\thispagestyle{empty}
+\centering
+
+\vspace*{0.4cm}
+{\large\bfseries\color{buapBlue} BENEMÉRITA UNIVERSIDAD AUTÓNOMA DE PUEBLA}\\[4pt]
+{\normalsize\bfseries\color{buapAccent} FACULTAD DE CIENCIAS DE LA COMPUTACIÓN}
+
+\vspace{0.7cm}
+\rule{\textwidth}{1.5pt}\\[0.5cm]
+{\Large\bfseries Programación Concurrente y Paralela}\\[4pt]
+{\normalsize Periodo: Otoño 2026}\\[0.3cm]
+{\normalsize\textbf{Profesora:} Dra. Hilda Castillo Zacatelco}
+\vspace{0.4cm}
+\rule{\textwidth}{1.5pt}
+
+\vspace{1.3cm}
+{\Huge\bfseries\color{buapBlue} Proyecto Final}\\[0.5cm]
+{\LARGE\bfseries Sistema Distribuido Cliente-Servidor Multihilo\\[4pt] para la Gestión de Vacunas Pediátricas}
+
+\vspace{0.6cm}
+{\large\color{codeComment} Reporte Técnico Integral: Arquitectura Multi-Módulo, Análisis Formal\\ de Concurrencia y Paralelismo (Bernstein, DAGs, \texttt{COBEGIN--COEND}),\\ Estructuras de Datos, Protocolo TCP y Validación Concurrente}
+
+\vspace{1.2cm}
+\begin{academicbox}[title={\textbf{Integrantes del Equipo}},coltitle=white,colbacktitle=buapBlue]
+\begin{itemize}[leftmargin=1.4em,itemsep=4pt]
+  \item \textbf{García Vera Oscar Uriel}
+  \item \textbf{López Momox Limhi Gerson}
+  \item \textbf{Mestizo Piedra Jimmy Joey}
+  \item \textbf{Razo Montañez Gael Askary}
+\end{itemize}
+\end{academicbox}
+
+\vfill
+\begin{academicbox}[colback=white,colframe=borderGray]
+\centering\small
+\textbf{Repositorio Maven:} \texttt{mx.edu.vacunas:vacunas-distribuido:1.0.0}\\
+JDK 25+ (recomendado) $\cdot$ Sockets TCP / NDJSON $\cdot$ \texttt{ReentrantReadWriteLock(true)} $\cdot$ Swing + FlatLaf 3.8 $\cdot$ Lanterna 3.1.5 $\cdot$ JUnit 6.1.3
+\end{academicbox}
+
+\vspace{0.5cm}
+{\small\color{codeComment} Puebla, Pue. --- Otoño 2026}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+% ==============================================================================
+% SECCIÓN 1
+% ==============================================================================
+\section{Introducción, Contexto Clínico y Planteamiento del Problema}
+
+En el ámbito de la atención pediátrica ambulatoria y de medicina preventiva, el registro oportuno y exacto de esquemas de vacunación infantil constituye una operación crítica. Cuando una clínica depende de un programa monolítico de escritorio que manipula un archivo local plano desde una sola estación de trabajo ---como ocurría en la práctica previa implementada en C++ sobre el archivo \texttt{pacientes.txt}--- surgen severas limitaciones operativas y riesgos directos sobre la consistencia de la información:
+
+\begin{enumerate}[leftmargin=1.5em,itemsep=3pt]
+  \item \textbf{Ausencia de acceso multiusuario simultáneo:} múltiples consultorios, módulos de enfermería y recepción no pueden consultar o actualizar expedientes de forma concurrente sin duplicar copias locales del archivo maestro.
+  \item \textbf{Condiciones de carrera y actualizaciones perdidas (\emph{lost updates}):} si dos procesos acceden sin coordinación a un archivo compartido en red, una escritura sobreescribe las dosis registradas por el otro consultorio o intercala líneas incompletas en mitad de una transferencia.
+  \item \textbf{Corrupción ante fallos parciales:} escribir directamente sobre el archivo definitivo sin un protocolo atómico deja registros truncados ante cortes de energía o excepciones de entrada/salida.
+  \item \textbf{Subutilización de procesadores multinúcleo y bloqueo de interfaz:} los listados alfabéticos, búsquedas por intervalos de edad y agregaciones estadísticas se ejecutan en un único hilo, frecuentemente en el mismo flujo que atiende la interacción con el usuario.
+\end{enumerate}
+
+Para superar estas deficiencias, el presente proyecto final diseña, construye, documenta y verifica un \textbf{Sistema Distribuido Cliente-Servidor Multihilo en Java (JDK 25+ recomendado)} sobre \textbf{Sockets TCP}. En esta arquitectura, el archivo maestro \texttt{server/data/pacientes.txt} reside exclusivamente en un nodo centralizado (\texttt{VacunasServer}), mientras múltiples clientes en interfaz gráfica (\texttt{client-gui}) o de terminal (\texttt{client-tui}) operan de forma simultánea desde el mismo equipo o desde máquinas distintas en la red local.
+
+\begin{table}[htbp]
+\centering
+\caption{Evolución arquitectónica respecto a la práctica previa en C++}
+\label{tab:evolucion}
+\small
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash\bfseries\footnotesize}p{3.2cm} >{\raggedright\arraybackslash\small}X >{\raggedright\arraybackslash\small}X}
+\toprule
+Dimensión técnica & Práctica previa monolítica (C++) & Sistema Cliente-Servidor actual (JDK 25+ rec.) \\
+\midrule
+Topología y acceso & Aplicación local monousuario ejecutada en una sola terminal. & Servidor central TCP multihilo (\texttt{VacunasServer}) con hasta \texttt{maxClients} (64) clientes concurrentes. \\
+Ejecución interna & Secuencial en un solo hilo de ejecución. & Concurrencia por sesión (\texttt{client-handler-*}) combinada con paralelismo por particiones (\texttt{worker-pool-1..N}). \\
+Sincronización & Sin control concurrente entre múltiples consultorios. & Candado justo \texttt{ReentrantReadWriteLock(true)}, semáforo FIFO, registros inmutables y monitores en socket. \\
+Persistencia en disco & Reescritura directa sobre archivo de texto local. & Índice en RAM (\texttt{ArrayList} + \texttt{HashMap}) y escritura atómica (\texttt{.tmp} + \texttt{FileChannel.force} + \texttt{ATOMIC\_MOVE}). \\
+Experiencia de usuario & Menú numérico en consola secuencial; nombres con comas en capturas. & Doble interfaz (Swing/FlatLaf y Lanterna) en 5 secciones, nombres sin comas, autocompletado en vivo y agenda flexible. \\
+Verificación & Pruebas manuales por consola. & Suite automatizada JUnit Jupiter (16 pruebas incluyendo estrés TCP con 12 clientes simultáneos). \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Objetivos del Proyecto Final}
+
+Los objetivos técnicos alcanzados e implementados directamente en el código fuente del proyecto son:
+
+\begin{enumerate}[leftmargin=1.5em,itemsep=3pt]
+  \item \textbf{Centralización e integridad estricta de datos:} mantener una única fuente oficial en RAM y en disco (\texttt{server/data/pacientes.txt}) protegiendo toda lectura y escritura mediante \texttt{ReentrantReadWriteLock(true)} y preservando tanto el orden posicional de los registros existentes como la compatibilidad total con las líneas semilla de C++.
+  \item \textbf{Separación ortogonal entre concurrencia y paralelismo:} asignar un hilo de plataforma exclusivo (\texttt{client-handler-<id>}) a cada cliente conectado bajo admisión controlada por \texttt{Semaphore(maxClients, true)}, y descomponer cada solicitud clínica en al menos dos particiones contiguas (\texttt{ChunkSlice}) procesadas simultáneamente por carriles trabajadores (\texttt{worker-pool-1..N}).
+  \item \textbf{Fundamentación formal auditable:} modelar el comportamiento concurrente y paralelo mediante \textbf{Condiciones de Bernstein}, \textbf{Grafos Acíclicos Dirigidos de Dependencias (DAGs)} y algoritmos formales con bloques \texttt{COBEGIN--COEND}.
+  \item \textbf{Protocolo TCP ordenado y observabilidad en vivo:} intercambiar tramas NDJSON (UTF-8) con verificación FIFO de \texttt{(requestId, sequence)}, devolviendo en cada respuesta la telemetría real de hilos ejecutados.
+  \item \textbf{Usabilidad clínica y portabilidad multiplataforma:} desacoplar la lógica de red en \texttt{client-core} para ofrecer clientes TUI y GUI con formato natural de nombres sin comas (\texttt{NombreFormato}), autocompletado en vivo y agenda flexible, ejecutables en Linux, Windows y Docker.
+\end{enumerate}
+
+% ==============================================================================
+% SECCIÓN 2
+% ==============================================================================
+\section{Arquitectura Distribuida Multi-Módulo y Diseño del Sistema}
+
+El proyecto se organiza como un repositorio Maven multi-módulo (\texttt{mx.edu.vacunas:\allowbreak vacunas-distribuido:\allowbreak 1.0.0}) con entorno recomendado en \textbf{JDK 25 (LTS) o superior} (fijando \texttt{maven.compiler.release = 21}). La Tabla~\ref{tab:modulos} resume los cinco módulos, sus dependencias internas y las clases concretas implementadas.
+
+\begin{table}[htbp]
+\centering
+\caption{Módulos Maven, relaciones de dependencia y clases principales del sistema}
+\label{tab:modulos}
+\small
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash\ttfamily\bfseries\footnotesize}p{2.3cm} >{\raggedright\arraybackslash\footnotesize}p{2.3cm} >{\raggedright\arraybackslash\small}X}
+\toprule
+\textrm{\normalsize Módulo} & \textrm{\normalsize Depende de} & Responsabilidad y clases clave verificadas en código \\
+\midrule
+common & \textrm{Solo Jackson} & Entidades inmutables (\texttt{Paciente}, \texttt{Vacuna}, \texttt{TipoVacuna}), fechas gregorianas estrictas (\texttt{FechaParser}), formato almacén-interfaz (\texttt{NombreFormato}), parser/serializador (\texttt{PacienteFileParser}, \texttt{PacienteFileSerializer}), protocolo NDJSON (\texttt{ProtocolCodec}, \texttt{OperationType}, \texttt{RequestEnvelope}, \texttt{ResponseEnvelope}, \texttt{ExecutionMetadata}), 27 DTOs (\texttt{AgendaDateMode}, entre otros) y paleta (\texttt{CatppuccinPalette}, \texttt{ThemeMode}). \\
+server & \texttt{common} & Entrada CLI (\texttt{ServerMain}), aceptador TCP (\texttt{VacunasServer}), sesión dedicada (\texttt{ClientHandler}), repositorio sincronizado con índice hash $O(1)$ (\texttt{PacienteRepository}), motor paralelo (\texttt{ParallelOperationEngine}), enrutador (\texttt{OperationDispatcher}) y métricas (\texttt{ServerMetrics}). \\
+client-core & \texttt{common} & Configuración CLI compartida (\texttt{ClientConfig}), transporte TCP persistente con validación FIFO (\texttt{VacunasTcpClient}), fachada clínica tipada (\texttt{VacunasClientService}), \texttt{ServiceResult<T>} y \texttt{ClientException}. \\
+client-tui & \texttt{client-core}, \texttt{common} & Interfaz en consola Lanterna 3.1.5 (\texttt{TuiMain}, \texttt{MainTuiApp}, \texttt{CatppuccinLanternaTheme}, autocompletado \texttt{TuiSupport.\allowbreak pickWithSuggestions}) y cinco conjuntos de diálogos por sección clínica. \\
+client-gui & \texttt{client-core}, \texttt{common} & Interfaz de escritorio Swing + FlatLaf 3.8 (\texttt{GuiMain}, \texttt{DashboardFrame}, \texttt{ThemeManager}, \texttt{SuggestionCatalog}, \texttt{AutoSuggestSupport}, \texttt{ThreadTelemetryBar}, \texttt{VectorIcons}, \texttt{RoundedCardPanel}, \texttt{BadgeChip}, \texttt{WrapPanel}) y cinco vistas clínicas. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Arquitectura Física de Hilos, Red y Persistencia}
+
+La Figura~\ref{fig:arquitectura} ilustra el flujo arquitectónico completo organizado en dos niveles visuales: en el nivel superior, la comunicación TCP y la concurrencia entre sesiones independientes de clientes; en el nivel inferior, el despacho interno hacia carriles paralelos de trabajadores, el acceso sincronizado a memoria en \texttt{PacienteRepository} y la escritura atómica en disco.
+
+\begin{figure}[htbp]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  >=Stealth,
+  box/.style={draw=buapBlue, rounded corners=4pt, fill=white, align=center, minimum height=12mm, minimum width=30mm, font=\small, inner sep=5pt, thick},
+  accentbox/.style={draw=buapAccent, rounded corners=4pt, fill=softBg, align=center, minimum height=12mm, minimum width=32mm, font=\small, inner sep=5pt, thick},
+  workerbox/.style={draw=sapphireInk, rounded corners=3pt, fill=white, align=center, minimum height=8mm, minimum width=31mm, font=\footnotesize, inner sep=4pt, thick},
+  lockbox/.style={draw=peachInk, rounded corners=4pt, fill=white, align=center, minimum height=12mm, minimum width=36mm, font=\small, inner sep=5pt, thick},
+  diskbox/.style={draw=buapBlue, cylinder, shape border rotate=90, aspect=0.22, fill=softBg, align=center, minimum height=14mm, minimum width=28mm, font=\small, inner sep=4pt, thick},
+  lbl/.style={fill=white, inner sep=2pt, font=\scriptsize},
+  grp/.style={draw=borderGray, dashed, rounded corners=6pt, inner sep=11pt}
+]
+  % Fila superior: Red y Concurrencia por sesión (y = 5.0)
+  \node[box] (cli) at (-0.3, 5.0) {\textbf{Clientes GUI / TUI}\\{\scriptsize\texttt{SwingWorker} / Lanterna}};
+  \node[accentbox] (core) at (4.5, 5.0) {\textbf{client-core}\\{\scriptsize\texttt{VacunasTcpClient}}\\ {\scriptsize FIFO + \texttt{ioLock}}};
+  \node[accentbox] (acc) at (9.6, 5.0) {\textbf{VacunasServer}\\{\scriptsize\texttt{ServerSocket :5050}}\\ {\scriptsize\texttt{Semaphore(64, true)}}};
+  \node[box] (ch1) at (14.6, 5.8) {\textbf{Hilo Cliente 1}\\{\scriptsize\texttt{client-handler-1}}\\ {\scriptsize\texttt{socketWriteLock}}};
+  \node[box] (chk) at (14.6, 4.2) {\textbf{Hilo Cliente k}\\{\scriptsize\texttt{client-handler-k}}\\ {\scriptsize\texttt{socketWriteLock}}};
+
+  % Fila inferior: Despacho, Carriles Paralelos, Repositorio y Disco (y = 0.7)
+  \node[accentbox] (disp) at (14.6, 0.7) {\textbf{OperationDispatcher}\\{\scriptsize + \texttt{ServerMetrics}}\\ {\scriptsize(excluye \texttt{PING\_STATUS})}};
+  \node[workerbox] (w1) at (9.9, 1.7) {\texttt{worker-pool-1}\\(\texttt{ChunkSlice 0})};
+  \node[workerbox] (w2) at (9.9, 0.7) {\texttt{worker-pool-2}\\(\texttt{ChunkSlice 1})};
+  \node[workerbox] (wn) at (9.9, -0.3) {\texttt{worker-pool-N}\\(\texttt{ChunkSlice K-1})};
+  \node[lockbox] (repo) at (4.9, 0.7) {\textbf{PacienteRepository}\\{\scriptsize\texttt{ReentrantReadWriteLock(true)}}\\ {\scriptsize\texttt{ArrayList} + \texttt{HashMap}}};
+  \node[diskbox] (disk) at (-0.3, 0.7) {\textbf{Disco Central}\\{\scriptsize\texttt{pacientes.txt}}\\ {\scriptsize(\texttt{.tmp} + \texttt{force})}};
+
+  % Agrupador del servidor
+  \begin{scope}[on background layer]
+    \node[grp, fit=(acc)(ch1)(chk)(disp)(w1)(wn)(repo)(disk), label={[buapBlue,font=\small\bfseries]above:Servidor Centralizado (\texttt{VacunasServer})}] {};
+  \end{scope}
+
+  % Flechas Nivel Superior
+  \draw[->, thick, buapBlue] (cli.east) -- (core.west);
+  \draw[->, very thick, buapBlue] (core.east) -- node[above, lbl]{\texttt{TCP / NDJSON}} (acc.west);
+  \draw[->, thick, buapAccent] (acc.east) -- (ch1.west);
+  \draw[->, thick, buapAccent] (acc.east) -- (chk.west);
+
+  % Conexión hacia Dispatcher
+  \draw[->, thick, buapAccent] (ch1.east) -- ++(0.6, 0) |- (disp.north east);
+  \draw[->, thick, buapAccent] (chk.south) -- (disp.north);
+
+  % Flechas Nivel Inferior
+  \draw[->, thick, sapphireInk] (disp.west) -- (w1.east);
+  \draw[->, thick, sapphireInk] (disp.west) -- (w2.east);
+  \draw[->, thick, sapphireInk] (disp.west) -- (wn.east);
+  \draw[->, thick, peachInk] (w1.west) -- (repo.north east);
+  \draw[->, thick, peachInk] (w2.west) -- (repo.east);
+  \draw[->, thick, peachInk] (wn.west) -- (repo.south east);
+  \draw[->, very thick, buapBlue] (repo.west) -- node[above, lbl]{\texttt{writeLock}} (disk.east);
+
+  % Arco de retorno ordenado por el corredor libre central (y = 2.85)
+  \draw[->, dashed, thick, peachInk] (disp.north west) -- (12.9, 2.85) -- node[above, lbl]{\textbf{Retorno ordenado}: \texttt{awaitAll} + \texttt{kWayMerge} $\rightarrow$ \texttt{ResponseEnvelope(requestId, sequence)}} (4.5, 2.85) -- (core.south);
+\end{tikzpicture}
+}
+\caption{Arquitectura en dos planos del sistema: concurrencia de sesiones TCP (nivel superior) y paralelismo interno de datos, sincronización lector-escritor y persistencia atómica (nivel inferior).}
+\label{fig:arquitectura}
+\end{figure}
+
+\subsection{Secuencia Temporal de una Transacción de Extremo a Extremo}
+
+Para comprender cómo interactúan el Event Dispatch Thread (EDT) o hilo TUI en el cliente, el protocolo NDJSON, el hilo dedicado de sesión y el grupo de trabajadores del servidor, la Figura~\ref{fig:secuencia} detalla el diagrama de secuencia completo de una solicitud de escritura (\texttt{UPDATE\_PATIENT}) y una de lectura concurrente.
+
+\begin{figure}[htbp]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[>=Stealth, font=\scriptsize]
+  % Líneas de vida (x = 0, 3.3, 6.8, 10.4, 14.0)
+  \node[draw=buapBlue, fill=softBg, rounded corners=3pt, thick, minimum width=2.4cm, minimum height=0.8cm, align=center] (c) at (0, 7.6) {\textbf{UI + client-core}\\(\texttt{SwingWorker})};
+  \node[draw=buapAccent, fill=softBg, rounded corners=3pt, thick, minimum width=2.5cm, minimum height=0.8cm, align=center] (h) at (3.6, 7.6) {\textbf{ClientHandler}\\(\texttt{client-handler-k})};
+  \node[draw=sapphireInk, fill=white, rounded corners=3pt, thick, minimum width=2.5cm, minimum height=0.8cm, align=center] (e) at (7.3, 7.6) {\textbf{Motor Paralelo}\\(\texttt{worker-pool-1..K})};
+  \node[draw=peachInk, fill=white, rounded corners=3pt, thick, minimum width=2.5cm, minimum height=0.8cm, align=center] (r) at (11.0, 7.6) {\textbf{PacienteRepository}\\(\texttt{rwLock})};
+  \node[draw=buapBlue, fill=softBg, rounded corners=3pt, thick, minimum width=2.2cm, minimum height=0.8cm, align=center] (d) at (14.4, 7.6) {\textbf{Disco}\\(\texttt{pacientes.txt})};
+
+  \foreach \x in {0, 3.6, 7.3, 11.0, 14.4} {
+    \draw[dashed, borderGray, thick] (\x, 7.1) -- (\x, 0.2);
+  }
+
+  % Mensajes temporales descendentes
+  \draw[->, thick, buapBlue] (0, 6.5) -- node[above, fill=white, inner sep=1pt]{\texttt{send(reqId, seq)}} (3.6, 6.5);
+  \draw[->, thick, buapAccent] (3.6, 5.9) -- node[above, fill=white, inner sep=1pt]{\texttt{dispatch} $\rightarrow$ \texttt{metrics.recordWrite()}} (11.0, 5.9);
+  \draw[->, thick, peachInk] (11.0, 5.3) -- node[above, fill=white, inner sep=1pt]{\texttt{writeLock.lock()} + copia \texttt{workingCopy}} (7.3, 5.3);
+  \draw[->, thick, sapphireInk] (7.3, 4.6) -- ++(0.9, 0) |- node[right, pos=0.25, fill=white, inner sep=1pt]{\texttt{COBEGIN}: $K$ slices buscan \texttt{foundIdx} y \texttt{collisionIdx}} (7.3, 4.0);
+  \draw[->, thick, buapAccent] (7.3, 3.4) -- node[above, fill=white, inner sep=1pt]{\texttt{COEND / awaitAll} $\rightarrow$ \texttt{workingCopy.set(idx, upd)}} (11.0, 3.4);
+  \draw[->, very thick, buapBlue] (11.0, 2.7) -- node[above, fill=white, inner sep=1pt]{\texttt{.tmp} + \texttt{force(true)} + \texttt{ATOMIC\_MOVE}} (14.4, 2.7);
+  \draw[->, dashed, tealInk] (14.4, 2.1) -- node[above, fill=white, inner sep=1pt]{Éxito en disco $\rightarrow$ actualizar RAM y \texttt{unlock()}} (11.0, 2.1);
+  \draw[->, thick, buapAccent] (11.0, 1.4) -- node[above, fill=white, inner sep=1pt]{\texttt{EngineResult} + \texttt{ExecutionMetadata}} (3.6, 1.4);
+  \draw[->, very thick, peachInk] (3.6, 0.7) -- node[above, fill=white, inner sep=1pt]{\texttt{synchronized(socketWriteLock)} NDJSON (\texttt{reqId, seq})} (0, 0.7);
+\end{tikzpicture}
+}
+\caption{Diagrama de secuencia de una operación de escritura sincronizada con verificación paralela previa y retorno ordenado.}
+\label{fig:secuencia}
+\end{figure}
+
+% ==============================================================================
+% SECCIÓN 3: FUNDAMENTOS FORMALES (BERNSTEIN, DAGS, COBEGIN-COEND)
+% ==============================================================================
+\section{Fundamentos Formales: Bernstein, Grafos de Dependencias y \texttt{COBEGIN--COEND}}
+
+Un requisito medular de la asignatura es demostrar formalmente que la descomposición paralela y la ejecución concurrente del sistema preservan el determinismo matemático, evitan condiciones de carrera y explotan simultáneamente los núcleos disponibles. En esta sección se formaliza el sistema mediante las \textbf{Condiciones de Bernstein}, \textbf{Grafos de Dependencias de Tareas (DAGs)} y algoritmos estructurados con bloques \textbf{\texttt{COBEGIN--COEND}}.
+
+\subsection{Distinción Formal y Condiciones de Bernstein}
+
+Sean $P_1, P_2, \dots, P_m$ procesos o tareas ejecutadas sobre un estado compartido $\mathcal{E} = \langle M, I, F \rangle$, donde $M$ representa la lista en RAM (\texttt{pacientes}), $I$ representa el índice normalizado (\texttt{normalizedIndex}) y $F$ representa el archivo maestro en disco (\texttt{server/data/pacientes.txt}). Para toda tarea $P_i$, definimos:
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+  \item \textbf{Conjunto de lectura $R(P_i)$:} subconjunto de variables o posiciones de memoria leídas por $P_i$ durante su ejecución.
+  \item \textbf{Conjunto de escritura $W(P_i)$:} subconjunto de variables o posiciones de memoria modificadas por $P_i$ durante su ejecución.
+\end{itemize}
+
+De acuerdo con las \textbf{Condiciones de Bernstein (1966)}, dos tareas $P_i$ y $P_j$ ($i \neq j$) son \textbf{independientes y paralelizables con resultado determinista} en cualquier orden de planificación si y solo si satisfacen simultáneamente las tres ecuaciones de no interferencia:
+\begin{equation}
+  W(P_i) \cap R(P_j) = \emptyset \quad \text{(sin dependencia de flujo / RAW)}
+  \label{eq:bernstein1}
+\end{equation}
+\begin{equation}
+  R(P_i) \cap W(P_j) = \emptyset \quad \text{(sin antidependencia / WAR)}
+  \label{eq:bernstein2}
+\end{equation}
+\begin{equation}
+  W(P_i) \cap W(P_j) = \emptyset \quad \text{(sin dependencia de salida / WAW)}
+  \label{eq:bernstein3}
+\end{equation}
+
+Cuando se cumple \eqref{eq:bernstein1}--\eqref{eq:bernstein3}, $P_i$ y $P_j$ pueden ejecutarse dentro de un mismo bloque paralelo \texttt{COBEGIN}-- \texttt{COEND} sin necesidad de candados entre sí. Cuando al menos una intersección es no vacía, existe una dependencia de datos que obliga a imponer una relación de precedencia ($P_i \prec P_j$ en el DAG) o exclusión mutua explícita.
+
+\subsection{Verificación de las Condiciones de Bernstein en el Sistema}
+
+Aplicamos el criterio formal a los dos niveles reales de ejecución concurrente presentes en \texttt{VacunasServer}:
+
+\subsubsection*{Caso A: Concurrencia entre Sesiones de Clientes ($C_1, \dots, C_m$)}
+
+Cada hilo \texttt{client-handler-<id>} atiende peticiones secuenciales de su respectivo cliente TCP. Clasificamos cualquier operación clínica $C_i$ en dos categorías:
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+  \item \textbf{Peticiones de lectura ($C^{\text{R}}$):} directorio, detalle, búsquedas, agenda, intervalos de edad, estadísticas y \texttt{PING\_STATUS}. Su efecto sobre el estado maestro es $R(C^{\text{R}}) \subseteq \{M, I\}$ y $W(C^{\text{R}}) = \emptyset$. Dado que para dos lectores cualesquiera $W(C^{\text{R}}_a) = \emptyset$ y $W(C^{\text{R}}_b) = \emptyset$, las tres intersecciones \eqref{eq:bernstein1}--\eqref{eq:bernstein3} resultan automáticamente vacías:
+  \[
+    \emptyset \cap R(C^{\text{R}}_b) = \emptyset, \qquad R(C^{\text{R}}_a) \cap \emptyset = \emptyset, \qquad \emptyset \cap \emptyset = \emptyset.
+  \]
+  En consecuencia, \texttt{PacienteRepository} autoriza que múltiples clientes lectores ejecuten en paralelo bajo \texttt{rwLock.readLock()}.
+  \item \textbf{Peticiones de escritura ($C^{\text{W}}$):} alta, modificación o baja de paciente y registro, alta, edición o eliminación de vacunas. Su conjunto de escritura abarca el estado completo consistente: $W(C^{\text{W}}) = \{M, I, F\}$. Frente a cualquier otra sesión $C_j$ (lectora o escritora), las intersecciones $W(C^{\text{W}}) \cap R(C_j)$ y $W(C^{\text{W}}) \cap W(C_j)$ son no vacías. Por ello, \texttt{PacienteRepository} serializa estrictamente toda operación $C^{\text{W}}$ mediante el candado exclusivo \texttt{rwLock.writeLock()} con cola justa FIFO (\texttt{fair = true}).
+\end{itemize}
+
+\subsubsection*{Caso B: Paralelismo Interno por Partición de Datos ($T_0, \dots, T_{K-1}$)}
+
+Dentro de una misma petición clínica (ya protegida bajo \texttt{readLock} o \texttt{writeLock}), \texttt{ParallelOperationEngine.buildSlices(N)} divide el rango $[0, N)$ de la instantánea inmutable $S$ en $K \ge 2$ particiones contiguas $\Pi_k = [a_k, b_k)$ tales que:
+\[
+  a_0 = 0, \qquad b_{K-1} = N, \qquad a_{k+1} = b_k, \qquad \Pi_k \cap \Pi_j = \emptyset \quad \forall k \neq j.
+\]
+Cada hilo trabajador $T_k$ (\texttt{worker-pool-*}) lee únicamente su porción inmutable $S[\Pi_k]$ y deposita su resultado en una variable local disjunta $L_k$ (sublista ordenada, candidatos locales filtrados o par de índices $\{i_{\text{found}, k}, i_{\text{coll}, k}\}$):
+\[
+  R(T_k) = \{S[a_k .. b_k - 1]\}, \qquad W(T_k) = \{L_k\}.
+\]
+Dado que ningún trabajador $T_k$ escribe sobre $S$ (protegida además como \texttt{Collections.unmodifiableList} de registros Java \texttt{record} inmutables) y para $k \neq j$ se cumple $L_k \neq L_j$, se verifica estrictamente:
+\[
+  W(T_k) \cap R(T_j) = \{L_k\} \cap \{S[\Pi_j]\} = \emptyset, \qquad R(T_k) \cap W(T_j) = \emptyset, \qquad W(T_k) \cap W(T_j) = \{L_k\} \cap \{L_j\} = \emptyset.
+\]
+\textbf{Conclusión formal:} Los $K$ trabajadores satisfacen el 100\% de las Condiciones de Bernstein, garantizando ausencia total de carreras y determinismo de resultados sin adquirir ningún candado dentro del bloque \texttt{COBEGIN--COEND}.
+
+\subsection{Grafos de Dependencias de Tareas (DAGs)}
+
+Todo grafo acíclico dirigido $G = (V, E)$ del sistema representa cada tarea elemental como un vértice $v \in V$ y cada precedencia obligatoria de datos o sincronización como una arista dirigida $(u, v) \in E$ ($u \prec v$). A continuación se formalizan los tres grafos estructurales del proyecto.
+
+\subsubsection{DAG 1: Nivel de Concurrencia entre Múltiples Sesiones TCP}
+
+La Figura~\ref{fig:dag_concurrencia} modela la precedencia global del servidor: la tarea inicial $S_0$ carga \texttt{PacienteRepository}, abre \texttt{ServerSocket} e inicia los $N$ carriles de trabajadores antes de habilitar $S_{\text{accept}}$. A partir de $S_{\text{accept}}$, cada cliente admitido por el semáforo lanza una rama concurrente independiente ($H_1, \dots, H_m$) con su propio buffer de socket; su única arista de acoplamiento mutuo es la coordinación justa de lectura/escritura sobre \texttt{rwLock}.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  >=Stealth,
+  nodebox/.style={draw=buapBlue, rounded corners=4pt, fill=softBg, align=center, minimum width=3.1cm, minimum height=1.0cm, font=\footnotesize, thick},
+  handler/.style={draw=buapAccent, rounded corners=4pt, fill=white, align=center, minimum width=3.2cm, minimum height=1.05cm, font=\footnotesize, thick},
+  locknode/.style={draw=peachInk, rounded corners=4pt, fill=white, align=center, minimum width=4.4cm, minimum height=1.05cm, font=\footnotesize, thick},
+  lbl/.style={fill=white, inner sep=1.5pt, font=\scriptsize}
+]
+  \node[nodebox] (s0) at (0, 5.2) {\textbf{$S_0$: Arranque}\\Repo + Pool + Socket};
+  \node[nodebox] (sa) at (4.6, 5.2) {\textbf{$S_{\text{accept}}$: Aceptador}\\ \texttt{vacunas-acceptor}};
+  \node[nodebox] (sem) at (9.6, 5.2) {\textbf{$S_{\text{sem}}$: Admisión FIFO}\\ \texttt{Semaphore(64, true)}};
+
+  \node[handler] (h1) at (1.0, 2.7) {\textbf{$H_1$: Sesión 1}\\ \texttt{client-handler-1}\\(p. ej. Lectura)};
+  \node[handler] (h2) at (5.3, 2.7) {\textbf{$H_2$: Sesión 2}\\ \texttt{client-handler-2}\\(p. ej. Lectura)};
+  \node[handler] (hm) at (9.8, 2.7) {\textbf{$H_m$: Sesión $m$}\\ \texttt{client-handler-$m$}\\(p. ej. Escritura)};
+
+  \node[locknode] (rw) at (5.3, 0.3) {\textbf{$S_{\text{sync}}$: \texttt{ReentrantReadWriteLock(true)}}\\Lecturas simultáneas $\parallel$ Escritura exclusiva};
+
+  \draw[->, thick, buapBlue] (s0) -- (sa);
+  \draw[->, thick, buapBlue] (sa) -- (sem);
+  \draw[->, thick, buapAccent] (sem.south) -- node[above, sloped, lbl]{hilo 1} (h1.north);
+  \draw[->, thick, buapAccent] (sem.south) -- node[left, lbl]{hilo 2} (h2.north);
+  \draw[->, thick, buapAccent] (sem.south) -- node[right, lbl]{hilo $m$} (hm.north);
+
+  \draw[->, thick, sapphireInk] (h1.south) -- node[left, lbl]{\texttt{readLock}} (rw.north west);
+  \draw[->, thick, sapphireInk] (h2.south) -- node[right, lbl]{\texttt{readLock}} (rw.north);
+  \draw[->, thick, peachInk] (hm.south) -- node[right, lbl]{\texttt{writeLock}} (rw.north east);
+\end{tikzpicture}
+\caption{DAG 1 — Grafo de precedencias a nivel de sesiones concurrentes TCP (\texttt{VacunasServer} y \texttt{ClientHandler}).}
+\label{fig:dag_concurrencia}
+\end{figure}
+
+\subsubsection{DAG 2: Consulta y Ordenamiento Paralelo (\emph{Fork--Join} + \emph{k-way merge})}
+
+La Figura~\ref{fig:dag_lectura} muestra el grafo acíclico de dependencias interno para cualquier operación de lectura ordenada (\texttt{LIST\_PATIENTS\_PAGINATED}, \texttt{LIST\_PATIENT\_NAMES}, \texttt{FIND\_BY\_AGE\_RANGE}, agenda flexible y estadísticas). La Tabla~\ref{tab:dag_lectura} lista explícitamente sus conjuntos de lectura $R(S_i)$ y escritura $W(S_i)$.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  >=Stealth,
+  seq/.style={draw=buapBlue, rounded corners=4pt, fill=softBg, align=center, minimum width=3.3cm, minimum height=0.95cm, font=\footnotesize, thick},
+  par/.style={draw=sapphireInk, rounded corners=4pt, fill=white, align=center, minimum width=2.8cm, minimum height=0.95cm, font=\footnotesize, thick},
+  lbl/.style={fill=white, inner sep=1.5pt, font=\scriptsize}
+]
+  \node[seq] (s1) at (5.4, 6.7) {\textbf{$S_1$: Inicio Lectura}\\ \texttt{readLock.lock()} $\rightarrow$ captura \texttt{snapshot} $S$};
+  \node[seq] (s2) at (5.4, 5.1) {\textbf{$S_2$: Particionado}\\ \texttt{buildSlices($N$)} + \texttt{laneCursor.getAndAdd($K$)}};
+
+  \node[par] (w0) at (0.6, 2.7) {\textbf{$W_0$}\\ \texttt{worker-pool-j}\\ $\Pi_0 = [a_0, b_0)$};
+  \node[par] (w1) at (3.8, 2.7) {\textbf{$W_1$}\\ \texttt{worker-pool-j+1}\\ $\Pi_1 = [a_1, b_1)$};
+  \node[par] (w2) at (7.0, 2.7) {\textbf{$W_2$}\\ \texttt{worker-pool-j+2}\\ $\Pi_2 = [a_2, b_2)$};
+  \node[par] (w3) at (10.2, 2.7) {\textbf{$W_3$}\\ \texttt{worker-pool-j+3}\\ $\Pi_3 = [a_3, b_3)$};
+
+  \node[seq] (s3) at (5.4, 0.5) {\textbf{$S_3$: Barrera + Fusión \emph{k-way merge}}\\ \texttt{awaitAll} + \texttt{PriorityQueue<MergeCursor>} $\rightarrow$ \texttt{merged}};
+  \node[seq] (s4) at (5.4, -1.1) {\textbf{$S_4$: Proyección y Cierre}\\ \texttt{paginate} / suma + \texttt{readLock.unlock()} + NDJSON};
+
+  % Grupo COBEGIN-COEND con etiqueta limpia entre buses ortogonales
+  \begin{scope}[on background layer]
+    \node[draw=sapphireInk, dashed, rounded corners=5pt, fit=(w0)(w3), inner sep=9pt] (parbox2) {};
+  \end{scope}
+
+  \draw[->, thick, buapBlue] (s1) -- node[right, lbl]{vista inmutable $S$} (s2);
+  % Bus ortogonal de abanico hacia W0..W3 sin tocar etiquetas
+  \draw[thick, sapphireInk] (s2.south) -- (5.4, 4.25);
+  \draw[thick, sapphireInk] (0.6, 4.25) -- (10.2, 4.25);
+  \draw[->, thick, sapphireInk] (0.6, 4.25) -- (w0.north);
+  \draw[->, thick, sapphireInk] (3.8, 4.25) -- (w1.north);
+  \draw[->, thick, sapphireInk] (7.0, 4.25) -- (w2.north);
+  \draw[->, thick, sapphireInk] (10.2, 4.25) -- (w3.north);
+  \node[fill=white, inner sep=2pt, text=sapphireInk, font=\scriptsize\bfseries] at (5.4, 3.65) {Bloque paralelo \texttt{COBEGIN} $\dots$ \texttt{COEND} (Cumple Bernstein)};
+
+  % Bus ortogonal de reunion hacia S3
+  \draw[thick, peachInk] (w0.south) -- (0.6, 1.5);
+  \draw[thick, peachInk] (w1.south) -- (3.8, 1.5);
+  \draw[thick, peachInk] (w2.south) -- (7.0, 1.5);
+  \draw[thick, peachInk] (w3.south) -- (10.2, 1.5);
+  \draw[thick, peachInk] (0.6, 1.5) -- (10.2, 1.5);
+  \draw[->, thick, peachInk] (5.4, 1.5) -- (s3.north);
+
+  \draw[->, thick, buapBlue] (s3) -- node[right, lbl]{lista ordenada \texttt{merged}} (s4);
+\end{tikzpicture}
+\caption{DAG 2 — Grafo de dependencias interno para operaciones de consulta, filtrado y ordenamiento paralelo.}
+\label{fig:dag_lectura}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{Tabla formal de precedencias y conjuntos $R(S_i)/W(S_i)$ del DAG 2 (Lecturas Paralelas)}
+\label{tab:dag_lectura}
+\small
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.22}
+\begin{tabularx}{\textwidth}{>{\centering\arraybackslash\bfseries\footnotesize}p{1.2cm} >{\raggedright\arraybackslash\footnotesize}p{3.0cm} >{\raggedright\arraybackslash\footnotesize}p{3.0cm} >{\raggedright\arraybackslash\footnotesize}p{2.2cm} >{\raggedright\arraybackslash\small}X}
+\toprule
+Tarea & Conjunto lectura $R$ & Conjunto escritura $W$ & Precedencias & Condición de paralelismo \\
+\midrule
+$S_1$ & \texttt{pacientes} & \texttt{rwLock.read}, $S$ & $\emptyset$ & Secuencial (entrada al candado). \\
+$S_2$ & $|S|=N$, \texttt{poolSize} & $\{\Pi_0..\Pi_{K-1}\}$, \texttt{laneCursor} & $S_1 \prec S_2$ & Secuencial ($O(K)$ en coordinador). \\
+$W_k$ & $S[a_k..b_k-1]$, predicado & $L_k$ (local al worker) & $S_2 \prec W_k$ & \textbf{Paralelo en \texttt{COBEGIN}} ($W_k \parallel W_j, \forall k\neq j$). \\
+$S_3$ & $\{L_0, \dots, L_{K-1}\}$ & \texttt{PQ}, \texttt{merged} & $\forall k,\, W_k \prec S_3$ & Barrera \texttt{COEND} (\texttt{awaitAll}) + \emph{k-way merge}. \\
+$S_4$ & \texttt{merged}, metadatos & \texttt{ResponseEnvelope}, \texttt{rwLock.read} & $S_3 \prec S_4$ & Secuencial (corte/reducción y liberación FIFO). \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsubsection{DAG 3: Mutación Atómica con Verificación Paralela Previa}
+
+Incluso en operaciones de escritura (\texttt{ADD\_PATIENT}, \texttt{UPDATE\_PATIENT}, \texttt{DELETE\_PATIENT} y gestión de vacunas), el servidor paraleliza la búsqueda posicional y la detección de duplicados antes de persistir en disco. La Figura~\ref{fig:dag_escritura} y la Tabla~\ref{tab:dag_escritura} detallan el DAG de precedencias estricto que impide que memoria y disco diverjan.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  >=Stealth,
+  wbox/.style={draw=peachInk, rounded corners=4pt, fill=white, align=center, minimum width=3.5cm, minimum height=0.9cm, font=\footnotesize, thick},
+  par/.style={draw=sapphireInk, rounded corners=4pt, fill=white, align=center, minimum width=2.7cm, minimum height=0.9cm, font=\footnotesize, thick},
+  dbox/.style={draw=buapBlue, rounded corners=4pt, fill=softBg, align=center, minimum width=3.6cm, minimum height=0.9cm, font=\footnotesize, thick},
+  lbl/.style={fill=white, inner sep=1.5pt, font=\scriptsize}
+]
+  \node[wbox] (e1) at (5.4, 8.2) {\textbf{$S_1$: Lock Exclusivo}\\ \texttt{writeLock.lock()} + \texttt{workingCopy}};
+  \node[wbox] (e2) at (5.4, 6.6) {\textbf{$S_2$: Particionado}\\ \texttt{buildSlices(workingCopy.size())}};
+
+  \node[par] (p0) at (0.6, 4.2) {\textbf{$W_0$}\\Busca en $\Pi_0$\\(\texttt{found}, \texttt{coll})};
+  \node[par] (p1) at (3.8, 4.2) {\textbf{$W_1$}\\Busca en $\Pi_1$\\(\texttt{found}, \texttt{coll})};
+  \node[par] (p2) at (7.0, 4.2) {\textbf{$W_2$}\\Busca en $\Pi_2$\\(\texttt{found}, \texttt{coll})};
+  \node[par] (p3) at (10.2, 4.2) {\textbf{$W_3$}\\Busca en $\Pi_3$\\(\texttt{found}, \texttt{coll})};
+
+  \node[wbox] (e3) at (5.4, 2.0) {\textbf{$S_3$: Consolidación y Mutación en Copia}\\ \texttt{awaitAll} + validar unicidad + \texttt{add/set/remove} en \texttt{workingCopy}};
+  \node[dbox] (e4) at (5.4, 0.35) {\textbf{$S_4$: Persistencia Atómica en Disco}\\ \texttt{.tmp} + \texttt{FileChannel.force(true)} + \texttt{ATOMIC\_MOVE}};
+  \node[dbox] (e5) at (5.4, -1.35) {\textbf{$S_5$: Publicación en RAM y Unlock}\\ \texttt{pacientes = unmodifiable(workingCopy)} + \texttt{rebuild(normalizedIndex)} + \texttt{writeLock.unlock()}};
+
+  \begin{scope}[on background layer]
+    \node[draw=sapphireInk, dashed, rounded corners=5pt, fit=(p0)(p3), inner sep=9pt] (parbox3) {};
+  \end{scope}
+
+  \draw[->, thick, peachInk] (e1) -- (e2);
+  % Bus ortogonal hacia P0..P3 sin traslapes de etiqueta
+  \draw[thick, sapphireInk] (e2.south) -- (5.4, 5.75);
+  \draw[thick, sapphireInk] (0.6, 5.75) -- (10.2, 5.75);
+  \draw[->, thick, sapphireInk] (0.6, 5.75) -- (p0.north);
+  \draw[->, thick, sapphireInk] (3.8, 5.75) -- (p1.north);
+  \draw[->, thick, sapphireInk] (7.0, 5.75) -- (p2.north);
+  \draw[->, thick, sapphireInk] (10.2, 5.75) -- (p3.north);
+  \node[fill=white, inner sep=2pt, text=sapphireInk, font=\scriptsize\bfseries] at (5.4, 5.15) {Búsqueda paralela en \texttt{COBEGIN} $\dots$ \texttt{COEND}};
+
+  % Bus ortogonal de reunion hacia S3
+  \draw[thick, peachInk] (p0.south) -- (0.6, 2.95);
+  \draw[thick, peachInk] (p1.south) -- (3.8, 2.95);
+  \draw[thick, peachInk] (p2.south) -- (7.0, 2.95);
+  \draw[thick, peachInk] (p3.south) -- (10.2, 2.95);
+  \draw[thick, peachInk] (0.6, 2.95) -- (10.2, 2.95);
+  \draw[->, thick, peachInk] (5.4, 2.95) -- (e3.north);
+
+  \draw[->, thick, buapBlue] (e3.south) -- node[right, lbl]{copia lista} (e4.north);
+  \draw[->, very thick, tealInk] (e4.south) -- node[right, lbl]{éxito I/O} (e5.north);
+\end{tikzpicture}
+\caption{DAG 3 — Grafo de dependencias de operaciones de escritura: búsqueda paralela sobre copia de trabajo, volcado atómico a disco y publicación en RAM.}
+\label{fig:dag_escritura}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{Conjuntos $R/W$ y precedencias del DAG 3 (Escritura Atómica con Búsqueda Paralela)}
+\label{tab:dag_escritura}
+\small
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.22}
+\begin{tabularx}{\textwidth}{>{\centering\arraybackslash\bfseries\footnotesize}p{1.2cm} >{\raggedright\arraybackslash\footnotesize}p{3.0cm} >{\raggedright\arraybackslash\footnotesize}p{3.2cm} >{\raggedright\arraybackslash\footnotesize}p{2.0cm} >{\raggedright\arraybackslash\small}X}
+\toprule
+Tarea & Conjunto lectura $R$ & Conjunto escritura $W$ & Precedencias & Propósito de integridad \\
+\midrule
+$S_1$ & \texttt{pacientes} & \texttt{rwLock.write}, \texttt{workingCopy} & $\emptyset$ & Aíslar modificaciones respecto a lectores activos. \\
+$S_2$ & |\texttt{workingCopy}| & $\{\Pi_0..\Pi_{K-1}\}$ & $S_1 \prec S_2$ & Dividir copia en $\ge 2$ segmentos contiguos. \\
+$W_k$ & \texttt{workingCopy}$[\Pi_k]$, claves & $(idx_k, coll_k)$ & $S_2 \prec W_k$ & Búsqueda paralela libre de colisiones en \texttt{COBEGIN}. \\
+$S_3$ & $(idx_k, coll_k)$ & \texttt{workingCopy}$[target]$ & $\forall k,\, W_k \prec S_3$ & Verificar duplicado/existencia y mutar manteniendo posición. \\
+$S_4$ & \texttt{workingCopy} & \texttt{.tmp}, \texttt{pacientes.txt} & $S_3 \prec S_4$ & Si falla disco, RAM y archivo anterior permanecen intactos. \\
+$S_5$ & \texttt{workingCopy} & \texttt{pacientes}, \texttt{normalizedIndex}, \texttt{rwLock} & $S_4 \prec S_5$ & Hacer visibles los cambios en memoria tras \emph{fsync}. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Modelado Algorítmico Mediante Pseudocódigo \texttt{COBEGIN--COEND}}
+
+A continuación se expresan los cuatro núcleos algorítmicos del sistema en notación estructurada \texttt{COBEGIN--COEND}, reflejando exactamente los mecanismos reales programados en Java.
+
+\begin{lstlisting}[style=pseudoStyle,caption={Algoritmo 1 — Admisión TCP y concurrencia de sesiones por cliente (\texttt{VacunasServer} / \texttt{ClientHandler})}]
+ALGORITHM ServidorConcurrenteSesionesTCP
+INPUT:  bindHost, port, maxClients = 64, workers >= 8, partitions >= 2
+SHARED: PacienteRepository repo, AtomicBoolean running,
+        Semaphore connectionSemaphore(maxClients, fair = TRUE),
+        Set<Socket> activeSockets, ExecutorLanes workerLanes[poolSize]
+BEGIN
+  repo <- cargarDesdeArchivo("server/data/pacientes.txt")
+  inicializarCarrilesTrabajadores(workerLanes, workers)
+  serverSocket <- abrirServerSocket(bindHost, port, backlog = 128)
+  running.set(TRUE)
+
+  COBEGIN
+    // Proceso Aceptador (hilo dedicado: vacunas-acceptor)
+    WHILE running.get() DO
+      clientSocket <- serverSocket.accept()
+      configurarSocket(clientSocket, tcpNoDelay=TRUE, keepAlive=TRUE, soTimeout=600000)
+
+      IF NOT connectionSemaphore.tryAcquire(200 ms) THEN
+        enviarErrorOcupado(clientSocket, "SERVER_BUSY")
+        cerrar(clientSocket)
+        CONTINUE
+      END IF
+
+      clientId <- metrics.nextClientId()
+      metrics.clientConnected()
+      activeSockets.add(clientSocket)
+
+      // Disparo concurrente independiente: 1 hilo exclusivo por cliente
+      LAUNCH_THREAD("client-handler-" + clientId) DO
+        TRY
+          WHILE (linea <- readBoundedLine(clientSocket, MAX_LINE_CHARS)) != NULL DO
+            req <- ProtocolCodec.decode(linea)
+            resp <- OperationDispatcher.dispatch(req, repo, workerLanes)
+            SYNCHRONIZED (socketWriteLock) DO
+              escribirNDJSON(clientSocket, resp)
+            END SYNCHRONIZED
+          END WHILE
+        FINALLY
+          activeSockets.remove(clientSocket)
+          metrics.clientDisconnected()
+          connectionSemaphore.release()
+          cerrar(clientSocket)
+        END TRY
+      END LAUNCH_THREAD
+    END WHILE
+  COEND
+END
+\end{lstlisting}
+
+\begin{lstlisting}[style=pseudoStyle,caption={Algoritmo 2 — Ordenamiento paralelo, fusión \emph{k-way merge} y paginación (\texttt{LIST\_PATIENTS\_PAGINATED})}]
+ALGORITHM ListarPacientesPaginadoParalelo
+INPUT:  page >= 1, pageSize = 5
+SHARED: PacienteRepository repo, ExecutorLanes workerLanes,
+        AtomicInteger laneCursor
+OUTPUT: PaginatedPatientsResponse, ExecutionMetadata
+BEGIN
+  READ_LOCK(repo.rwLock)
+  TRY
+    snapshot <- repo.vistaInmutable()      // Collections.unmodifiableList
+    N <- snapshot.size()
+    slices <- buildSlices(N, partitions = 4, workerLanes.size())
+    K <- slices.size()
+    baseLane <- laneCursor.getAndAdd(K)
+    LOCAL sortedChunks[0 .. K-1], usedThreads[0 .. K-1]
+
+    COBEGIN
+      FOR ALL k IN [0 .. K-1] DO IN PARALLEL (carril = (baseLane + k) mod poolSize)
+        sublista <- copiarSubrango(snapshot, slices[k].start, slices[k].end)
+        sublista.sort(Paciente.ALPHABETICAL_COMPARATOR)
+        sortedChunks[k] <- sublista
+        usedThreads[k] <- nombreHiloActual()
+      END FOR
+    COEND // Barrera implicita CompletableFuture.allOf(...).join()
+
+    // Consolidacion determinista en O(N log K) con PriorityQueue
+    merged <- kWayMergeDeterminista(sortedChunks, Paciente.ALPHABETICAL_COMPARATOR)
+    totalPages <- max(1, ceil(N / pageSize))
+    safePage <- min(page, totalPages)
+    itemsPagina <- recortarPagina(merged, safePage, pageSize)
+
+    RETURN (itemsPagina, safePage, totalPages, N, distinct(usedThreads), "READ", K)
+  FINALLY
+    READ_UNLOCK(repo.rwLock)
+  END TRY
+END
+\end{lstlisting}
+
+\begin{lstlisting}[style=pseudoStyle,caption={Algoritmo 3 — Actualización sincronizada de paciente con verificación paralela y persistencia atómica (\texttt{UPDATE\_PATIENT})}]
+ALGORITHM ActualizarPacienteSincronizado
+INPUT:  originalName, newName, newBirthDate
+SHARED: PacienteRepository repo, ExecutorLanes workerLanes,
+        AtomicInteger laneCursor
+OUTPUT: UpdatePatientResponse
+BEGIN
+  origKey <- NombreFormato.normalizeForSearch(originalName)
+  newKey  <- NombreFormato.normalizeForSearch(newName)
+
+  WRITE_LOCK(repo.rwLock)                  // Exclusion mutua justa (FIFO)
+  TRY
+    workingCopy <- copiaLista(repo.pacientes)
+    N <- workingCopy.size()
+    slices <- buildSlices(N, partitions = 4, workerLanes.size())
+    K <- slices.size()
+    baseLane <- laneCursor.getAndAdd(K)
+    LOCAL foundPerSlice[0 .. K-1], collPerSlice[0 .. K-1]
+
+    COBEGIN
+      FOR ALL k IN [0 .. K-1] DO IN PARALLEL (carril = (baseLane + k) mod poolSize)
+        foundIdx <- -1; collIdx <- -1
+        FOR i <- slices[k].start TO slices[k].end - 1 DO
+          key <- workingCopy[i].claveOrden()
+          IF foundIdx == -1 AND key == origKey THEN foundIdx <- i END IF
+          IF collIdx == -1 AND key == newKey THEN collIdx <- i END IF
+        END FOR
+        foundPerSlice[k] <- foundIdx
+        collPerSlice[k]  <- collIdx
+      END FOR
+    COEND
+
+    targetIdx <- primerNoNegativo(foundPerSlice)
+    collIdx   <- primerNoNegativo(collPerSlice)
+    IF targetIdx == -1 THEN THROW BadRequest("Paciente no encontrado") END IF
+    IF collIdx != -1 AND collIdx != targetIdx THEN
+      THROW BadRequest("Ya existe otro paciente con el nuevo nombre")
+    END IF
+
+    actualizado <- nuevoPacienteInmutable(newName, newBirthDate, workingCopy[targetIdx])
+    workingCopy.set(targetIdx, actualizado)    // Conserva indice exacto en archivo
+
+    persistAtomically(repo.dataFile, workingCopy) // .tmp -> force(true) -> ATOMIC_MOVE
+    repo.pacientes <- unmodifiableList(workingCopy)
+    repo.normalizedIndex <- buildNormalizedIndex(repo.pacientes)
+
+    RETURN UpdatePatientResponse(actualizado)
+  FINALLY
+    WRITE_UNLOCK(repo.rwLock)
+  END TRY
+END
+\end{lstlisting}
+
+\begin{lstlisting}[style=pseudoStyle,caption={Algoritmo 4 — Consulta flexible multicriterio de Agenda (\texttt{UPCOMING\_VACCINE\_NEXT\_7\_DAYS} con \texttt{AgendaDateMode})}]
+ALGORITHM ConsultarAgendaFlexibleParalela
+INPUT:  patientFilter, vaccineFilter, workDate, dateMode (NEXT_7_DAYS | EXACT_DATE | ANY_DATE)
+SHARED: PacienteRepository repo, ExecutorLanes workerLanes,
+        AtomicInteger laneCursor
+OUTPUT: UpcomingNext7DaysResponse ordenados alfabeticamente
+BEGIN
+  patientNeedle <- NombreFormato.normalizeForSearch(patientFilter)
+  vaccineNeedle <- NombreFormato.normalizeForSearch(vaccineFilter)
+  IF patientNeedle.isEmpty() AND vaccineNeedle.isEmpty() AND dateMode == ANY_DATE THEN
+    THROW BadRequest("Debe indicar al menos un criterio: fecha, paciente o vacuna")
+  END IF
+
+  READ_LOCK(repo.rwLock)
+  TRY
+    snapshot <- repo.vistaInmutable()
+    slices <- buildSlices(snapshot.size(), partitions = 4, workerLanes.size())
+    K <- slices.size()
+    baseLane <- laneCursor.getAndAdd(K)
+    LOCAL candidates[0 .. K-1]
+
+    COBEGIN
+      FOR ALL k IN [0 .. K-1] DO IN PARALLEL (carril = (baseLane + k) mod poolSize)
+        localList <- vacio()
+        FOR i <- slices[k].start TO slices[k].end - 1 DO
+          p <- snapshot[i]
+          IF NOT patientNeedle.isEmpty() AND NOT matchesTokens(p.nombre(), patientNeedle) THEN
+            CONTINUE
+          END IF
+          dosisMatch <- filtrarVacunasProximas(p.proximas(), vaccineNeedle, workDate, dateMode)
+          IF NOT dosisMatch.isEmpty() THEN
+            localList.add(MonthlyCandidate(p, p.calcularEdad(workDate), dosisMatch))
+          END IF
+        END FOR
+        localList.sort(ALPHABETICAL_BY_PATIENT)
+        candidates[k] <- localList
+      END FOR
+    COEND
+
+    merged <- kWayMergeDeterminista(candidates, ALPHABETICAL_BY_PATIENT)
+    RETURN mapToMonthlyPatientEntryDtos(merged)
+  FINALLY
+    READ_UNLOCK(repo.rwLock)
+  END TRY
+END
+\end{lstlisting}
+
+% ==============================================================================
+% SECCIÓN 4: IMPLEMENTACIÓN REAL Y ANÁLISIS DE COMPLEJIDAD
+% ==============================================================================
+\section{Implementación Real del Motor Paralelo y Análisis de Complejidad}
+
+El motor paralelo real (\texttt{ParallelOperationEngine.java}) traduce directamente los bloques \texttt{COBEGIN--COEND} anteriores mediante primitivas estándar de Java 21 (\texttt{CompletableFuture} y \texttt{ThreadPoolExecutor}).
+
+\subsection{Carriles Unitarios Dedicados (\texttt{workerLanes}) frente a Cola Compartida}
+
+Una decisión de ingeniería clave fue no usar un único \texttt{Executors.newFixedThreadPool(8)} con cola compartida. Sobre conjuntos de datos de tamaño moderado (por ejemplo, los 15 pacientes semilla iniciales), una cola única provoca un fenómeno sutil: el primer hilo trabajador que ya se encuentra en ejecución (\emph{hot thread}) puede desencolar y resolver 2 o 3 tareas cortas consecutivas antes de que el planificador del sistema operativo despierte al resto de los hilos del pool, colapsando en la práctica la ejecución a un solo hilo.
+
+Para garantizar \textbf{paralelismo real verificable} ($\ge 2$ hilos trabajadores distintos en cada solicitud con $N \ge 2$), \texttt{ParallelOperationEngine} implementa tres invariantes:
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
+  \item \textbf{Carriles independientes preiniciados:} crea \texttt{poolSize = Math.max(8, requestedWorkers)} instancias unitarias de \texttt{ThreadPoolExecutor(1, 1, ...)} en la lista inmutable \texttt{workerLanes}, nombradas de \texttt{worker-pool-1} a \texttt{worker-pool-N}, llamando a \texttt{singleWorker.prestartAllCoreThreads()} en el constructor para que todos los hilos estén vivos desde el arranque.
+  \item \textbf{Particionamiento equilibrado (\texttt{buildSlices}):} para todo \texttt{totalSize >= 2}, calcula \texttt{partitions = Math.min(Math.min(configuredPartitions, poolSize), totalSize)} (forzando $\ge 2$) y reparte el residuo \texttt{totalSize \% partitions} sumando 1 elemento a los primeros fragmentos. Con la configuración por defecto ($N=15$, \texttt{workers=8}, \texttt{partitions=4}), los rangos generados son exactamente $[0, 4)$, $[4, 8)$, $[8, 12)$ y $[12, 15)$.
+  \item \textbf{Despacho sin colisión (\texttt{laneCursor}):} cada petición reserva \texttt{slices.size()} carriles consecutivos módulo \texttt{poolSize} mediante \texttt{laneCursor.getAndAdd(slices.size())}, enviando la subtarea \texttt{idx} a \texttt{workerLanes.get(Math.floorMod(baseLane + idx, poolSize))}. Cada \texttt{TaskOutcome} registra el nombre e identificador del hilo ejecutor (\texttt{Thread.currentThread().getName() + " (id=" + threadId() + ")"}) y la barrera \texttt{CompletableFuture.allOf(...).join()} (\texttt{awaitAll}) garantiza el cierre del bloque paralelo antes de consolidar.
+\end{enumerate}
+
+\begin{lstlisting}[style=javaStyle,caption={Particionamiento equilibrado, despacho sin colisión y barrera \texttt{awaitAll} en \texttt{ParallelOperationEngine.java}}]
+private List<ChunkSlice> buildSlices(int totalSize) {
+    if (totalSize == 0) return List.of(new ChunkSlice(0, 0));
+    if (totalSize == 1) return List.of(new ChunkSlice(0, 1));
+    int partitions = Math.min(Math.min(configuredPartitions, poolSize), totalSize);
+    if (partitions < 2) partitions = 2;
+
+    List<ChunkSlice> slices = new ArrayList<>(partitions);
+    int baseSize = totalSize / partitions;
+    int remainder = totalSize % partitions;
+    int cursor = 0;
+    for (int i = 0; i < partitions; i++) {
+        int len = baseSize + (i < remainder ? 1 : 0);
+        slices.add(new ChunkSlice(cursor, cursor + len));
+        cursor += len;
+    }
+    return slices;
+}
+
+private <R> CompletableFuture<TaskOutcome<R>> submitLeafTask(int laneOffset, Supplier<R> work) {
+    int laneIndex = Math.floorMod(laneOffset, poolSize);
+    ExecutorService lane = workerLanes.get(laneIndex);
+    return CompletableFuture.supplyAsync(() -> new TaskOutcome<>(work.get(), currentThreadLabel()), lane);
+}
+\end{lstlisting}
+
+\subsection{Complejidad Asintótica y Análisis por Ley de Amdahl}
+
+La Tabla~\ref{tab:complejidad} sintetiza la complejidad temporal paralela en cada familia de operaciones del servidor para $N$ pacientes, $V$ vacunas totales y $K$ particiones paralelas ($2 \le K \le \text{poolSize}$).
+
+\begin{table}[htbp]
+\centering
+\caption{Complejidad temporal paralela y secuencial por tipo de operación en el servidor}
+\label{tab:complejidad}
+\small
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.22}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash\bfseries\footnotesize}p{3.6cm} >{\raggedright\arraybackslash\footnotesize}p{3.4cm} >{\raggedright\arraybackslash\footnotesize}p{2.9cm} >{\raggedright\arraybackslash\small}X}
+\toprule
+Operación / Familia & Trabajo paralelo (\texttt{COBEGIN}) & Reducción / Fusión (\texttt{COEND}) & Complejidad global y costo espacial \\
+\midrule
+Ordenamiento (\texttt{LIST\_PATIENT\_\allowbreak NAMES}, \texttt{LIST\_PATIENTS\_\allowbreak PAGINATED}) & $O\!\left(\frac{N}{K} \log \frac{N}{K}\right)$ por carril & $O(N \log K)$ vía \texttt{kWayMerge} + $O(1)$ corte de página & $O\!\left(\frac{N}{K}\log\frac{N}{K} + N\log K\right)$ tiempo; $O(N)$ espacio auxiliar. \\
+Consultas filtradas (\texttt{AGE\_RANGE}, Agenda, Mes actual, \texttt{SEARCH}) & $O\!\left(\frac{N + V}{K} + \frac{M}{K}\log \frac{M}{K}\right)$ ($M$ coincidencias) & $O(M \log K)$ en \texttt{PriorityQueue} & Lineal en partición + orden de coincidencias; excelente escalado con $N$ grande. \\
+Estadísticas (\texttt{STATS\_LAST\_\allowbreak WEEK}, \texttt{STATS\_NEXT\_\allowbreak MONTH}) & $O\!\left(\frac{N + V}{K} + \frac{M}{K}\log \frac{M}{K}\right)$ & $O(M \log K + M)$ reducción de conteo & Desglose alfabético exacto y reducción determinista. \\
+Mutaciones con búsqueda (\texttt{ADD}, \texttt{UPDATE}, \texttt{DELETE}, vacunas) & $O(N / K)$ localización y verificación de unicidad & $O(N)$ copia + persistencia \texttt{.tmp} + $O(N)$ índice hash & El cuello de botella es intencionalmente la durabilidad I/O ($fsync$), no la búsqueda en RAM. \\
+Consulta puntual por índice (\texttt{findIndexBy\allowbreak NormalizedKey}) & --- (directa bajo \texttt{readLock}) & $O(1)$ promedio en \texttt{normalizedIndex} & Disponible en \texttt{PacienteRepository} para resolución exacta sin comas ni acentos. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+De acuerdo con la \textbf{Ley de Amdahl}, si una fracción $p \in (0, 1)$ de la ejecución en memoria corresponde al trabajo divisible entre $K$ carriles (\texttt{worker-pool-1..K}) y una fracción $(1 - p)$ corresponde a las secciones secuenciales obligatorias (parseo/codificación JSON, adquisición de candado, \texttt{kWayMerge} o persistencia en disco), la aceleración teórica máxima es:
+\[
+  S(K) = \frac{1}{(1 - p) + \dfrac{p}{K}}.
+\]
+Para conjuntos pequeños ($N = 15$), el costo dominante es el transporte TCP y la serialización NDJSON ($\approx 1$--$3\text{ ms}$ en red local), mientras que conforme crece $N$ en las operaciones intensivas de ordenamiento y filtrado, $p$ se aproxima a la fracción dominante de cómputo en CPU dentro de los $K$ carriles.
+
+% ==============================================================================
+% SECCIÓN 5: ESTRUCTURAS DE DATOS EN RAM Y DISCO
+% ==============================================================================
+\section{Estructuras de Datos en Memoria Principal y Almacenamiento Secundario}
+
+Tras evaluar alternativas embebidas (como SQLite con bitácora WAL y espejo de texto) y gestores externos, se adoptó el diseño \textbf{Repositorio Concurrente Indexado en RAM + Persistencia Atómica en \texttt{pacientes.txt}}. Esta decisión evita dependencias nativas JNI, conserva compatibilidad bit a bit con el archivo de la práctica en C++ y permite fragmentación contigua $O(1)$ entre los hilos trabajadores de Java.
+
+\subsection{Análisis de Estructuras en Memoria Principal (RAM)}
+
+\begin{table}[htbp]
+\centering
+\caption{Resumen técnico de las estructuras de datos utilizadas en RAM}
+\label{tab:estructuras}
+\small
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash\ttfamily\footnotesize}p{4.6cm} >{\raggedright\arraybackslash\footnotesize}p{2.9cm} >{\raggedright\arraybackslash\small}X}
+\toprule
+\textrm{\normalsize Estructura} & \textrm{\normalsize Complejidad} & Rol exacto en el repositorio y motor paralelo \\
+\midrule
+ArrayList<Paciente>\newline (\texttt{unmodifiableList}) & Acceso $O(1)$;\newline Split $O(1)$;\newline Mutación $O(N)$ & Almacén maestro en \texttt{PacienteRepository}. Permite dividir $[0, N)$ en \texttt{ChunkSlice} contiguos sin recorrer enlaces, con máxima localidad de caché L1/L2 en cada trabajador. \\
+HashMap<String, Integer>\newline (\texttt{normalizedIndex}) & Búsqueda $O(1)$\newline promedio;\newline Reconstrucción $O(N)$ & Índice normalizado sin comas ni acentos (\texttt{claveOrden()} $\rightarrow$ posición) en \texttt{PacienteRepository} para localización instantánea de expedientes. \\
+PriorityQueue<\allowbreak MergeCursor<E>>\newline \textrm{\scriptsize(Min-Heap)} & Fusión \emph{k-way}:\newline $O(N \log K)$;\newline Espacial $O(N)$ & Consolida en \texttt{ParallelOperationEngine.\allowbreak kWayMerge} las $K$ sublistas ordenadas con desempate determinista por \texttt{(chunkIndex, itemIndex)}. \\
+record Paciente /\newline record Vacuna +\newline List.copyOf & Lectura $O(1)$;\newline Mutación: nuevo objeto & Garantiza inmutabilidad absoluta de entidades compartidas entre hilos lectores sin requerir bloqueos por fila. \\
+ReentrantReadWriteLock\allowbreak (true) /\newline Semaphore(true) & Adquisición $O(1)$ con cola FIFO & Sincroniza lecturas concurrentes múltiples vs. escrituras exclusivas (\texttt{PacienteRepository}) y admisión de sockets (\texttt{VacunasServer}). \\
+ConcurrentHashMap.\allowbreak newKeySet() & Inserción / borrado\newline $O(1)$ promedio & Mantiene \texttt{activeSockets} en \texttt{VacunasServer} para cierre limpio ante señal de apagado sin bloquear el ciclo de aceptación. \\
+AtomicInteger / AtomicLong / AtomicBoolean & CAS hardware $O(1)$ \emph{lock-free} & Contadores en \texttt{ServerMetrics}, cursor \texttt{laneCursor}, secuencia FIFO en \texttt{VacunasTcpClient} y guardia \texttt{running}. \\
+volatile List<String> +\newline CopyOnWrite\allowbreak ArrayList & Lectura \emph{lock-free} $O(1)$ & Catálogo de sugerencias (\texttt{SuggestionCatalog}) y listeners de tema (\texttt{ThemeManager}) seguros para lectura desde el Swing EDT. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsubsection{Arreglo Dinámico Inmutable (\texttt{ArrayList<Paciente>} bajo \emph{Copy-On-Write})}
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+  \item \textbf{Funcionamiento:} \texttt{PacienteRepository} almacena el padrón completo en una envoltura \texttt{Collections.unmodifiableList(new ArrayList<>(...))}. Durante las lecturas (\texttt{executeRead}), \texttt{ParallelOperationEngine} calcula subrangos \texttt{ChunkSlice(start, end)} en $O(1)$ y accede contiguamente por índice (\texttt{snapshot.get(i)} o \texttt{snapshot.subList(...)}). En escrituras (\texttt{executeWrite}), se clona una lista temporal \texttt{workingCopy}, se aplica \texttt{add}, \texttt{set} o \texttt{remove}, se persiste a disco y al final se reemplaza atómicamente la referencia.
+  \item \textbf{Ventajas:} particionamiento instantáneo en $O(1)$ para los hilos trabajadores, máxima localidad espacial en caché L1/L2 frente a listas enlazadas, cero contención entre lectores y ausencia absoluta de \texttt{ConcurrentModificationException}.
+  \item \textbf{Desventajas:} cada escritura reserva temporalmente una copia $O(N)$ del vector de referencias, por lo que no sustituye un motor transaccional masivo de millones de escrituras por segundo, pero resulta óptimo para el dominio clínico (cientos o miles de pacientes con predominio de consultas).
+\end{itemize}
+
+\subsubsection{Tabla Hash Normalizada (\texttt{HashMap<String, Integer>})}
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+  \item \textbf{Funcionamiento:} \texttt{PacienteRepository} mantiene \texttt{normalizedIndex}, generado con capacidad inicial \texttt{Math.max(16, list.size() * 2)} para evitar rehash innecesarios, asociando cada clave normalizada (\texttt{NombreFormato.normalizeForSearch(nombre)}, sin comas ni acentos) con su índice exacto dentro de \texttt{pacientes}. Se consulta mediante \texttt{findIndexByNormalizedKey(...)}.
+  \item \textbf{Ventajas:} resolución puntual en $O(1)$ promedio sin perturbar el orden posicional original del archivo \texttt{pacientes.txt} (a diferencia de un \texttt{TreeMap}, que impondría orden lexicográfico y destruiría el mapeo de línea original).
+  \item \textbf{Desventajas:} requiere $O(N)$ memoria adicional para las entradas del mapa y reconstrucción $O(N)$ tras cada escritura exitosa.
+\end{itemize}
+
+\subsubsection{Montículo Mínimo Binario (\texttt{PriorityQueue<MergeCursor<E>>})}
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+  \item \textbf{Funcionamiento:} en \texttt{ParallelOperationEngine.kWayMerge}, tras finalizar el bloque paralelo donde cada trabajador ordenó su sublista de longitud aproximada $N/K$, el coordinador inserta el primer elemento de cada partición no vacía en un min-heap \texttt{PriorityQueue<MergeCursor<E>>} de tamaño a lo sumo $K$. En cada iteración extrae el mínimo global y encola el siguiente elemento de la misma partición. Cada cursor incluye \texttt{(item, chunkIndex, itemIndex)} para desempatar de forma totalmente determinista ante claves iguales.
+  \item \textbf{Ventajas:} reduce la etapa secuencial de fusión a $O(N \log K)$, muy inferior a $O(N K)$ de la búsqueda lineal repetida del mínimo o $O(N \log N)$ de ordenar toda la colección en un solo hilo.
+  \item \textbf{Desventajas:} exige memoria auxiliar $O(N)$ para materializar la lista combinada resultante.
+\end{itemize}
+
+\subsection{Almacenamiento Secundario en Disco y Comparativa de Alternativas}
+
+En almacenamiento secundario, la fuente persistente oficial es \texttt{server/data/pacientes.txt} en codificación UTF-8, con registros separados por salto de línea y cuatro campos delimitados por \texttt{';'}. La Tabla~\ref{tab:comparativa_bd} justifica por qué este modelo resultó superior frente a motores SQL embebidos o externos para los objetivos del proyecto.
+
+\begin{table}[htbp]
+\centering
+\caption{Evaluación comparativa de alternativas de persistencia evaluadas}
+\label{tab:comparativa_bd}
+\small
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash\bfseries\footnotesize}p{3.2cm} >{\raggedright\arraybackslash\small}X >{\raggedright\arraybackslash\small}X}
+\toprule
+Alternativa & Ventajas principales & Desventajas / Criterio de decisión \\
+\midrule
+RAM Indexada + \texttt{pacientes.txt} Atómico (Seleccionada) & Cero dependencias nativas/JNI; 100\% del paralelismo auditable directamente sobre estructuras Java; preservación exacta del formato y orden posicional de \texttt{pacientes.txt}; latencia de lectura en microsegundos. & Cada mutación reescribe completo el archivo ($O(N)$), lo cual es ideal para padrones clínicos de hasta decenas de miles de expedientes, aunque no reemplaza un SGBD multi-terabyte. \\
+SQLite embebido (WAL / Árboles B+) + espejo \texttt{.txt} & Permite modificaciones puntuales de disco en $O(\log N)$ y restricciones SQL nativas. & Introduce driver nativo ($\sim$13 MB), doble punto de verdad (\texttt{.db} vs. \texttt{.txt}), contención propia de SQLite y desvía el procesamiento paralelo hacia SQL en vez del motor propio en Java. \\
+Base de datos SQL externa (PostgreSQL / MySQL) & Alta escalabilidad en clúster y consultas SQL declarativas. & Rompe la portabilidad de arranque inmediato en 1 o 2 laptops y Docker sobre un único archivo semilla \texttt{pacientes.txt}, exigiendo servicio externo. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ==============================================================================
+% SECCIÓN 6: SINCRONIZACIÓN, COFFMAN Y PERSISTENCIA
+% ==============================================================================
+\section{Sincronización, Prevención de \emph{Deadlocks} y Consistencia de Datos}
+
+Todas las garantías de exclusión mutua, visibilidad de memoria y tolerancia a desconexiones descansan en primitivas reales de \texttt{java.util.concurrent} presentes en el repositorio (Tabla~\ref{tab:sync}).
+
+\begin{table}[htbp]
+\centering
+\caption{Inventario exacto de primitivas de sincronización verificadas en el código fuente}
+\label{tab:sync}
+\small
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.22}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash\ttfamily\footnotesize}p{3.8cm} >{\raggedright\arraybackslash\ttfamily\footnotesize}p{4.3cm} >{\raggedright\arraybackslash\small}X}
+\toprule
+\textrm{\normalsize Clase (Módulo)} & \textrm{\normalsize Primitiva} & Propósito verificado en código \\
+\midrule
+PacienteRepository (server) & ReentrantReadWrite\allowbreak Lock(true) & Candado justo único (\texttt{rwLock}) para lecturas concurrentes y escrituras exclusivas sobre RAM y archivo. \\
+VacunasServer / ClientHandler & Semaphore(\allowbreak maxClients, true) & Control de admisión FIFO de clientes simultáneos; liberación garantizada en \texttt{finally}. \\
+VacunasServer (server) & ConcurrentHashMap.\allowbreak newKeySet() & Registro thread-safe de \texttt{activeSockets} para cierre ordenado al detener el servidor. \\
+VacunasServer (server) & AtomicBoolean & Guardia atómica e idempotente para transiciones \texttt{start()} / \texttt{stop()}. \\
+ClientHandler (server) & synchronized (\allowbreak socketWriteLock) & Exclusión mutua al escribir NDJSON + \texttt{'\textbackslash n'} + \texttt{flush()} en el socket del cliente. \\
+ParallelOperation\allowbreak Engine & AtomicInteger (\allowbreak laneCursor) & Despacho round-robin \emph{lock-free} hacia carriles \texttt{worker-pool-1..N}. \\
+ServerMetrics (server) & AtomicInteger / AtomicLong & Contadores \emph{lock-free} de clientes activos, solicitudes totales, lecturas y escrituras. \\
+ServerMain (server) & CountDownLatch(1) & Espera cooperativa del hilo principal hasta la ejecución del \emph{shutdown hook}. \\
+VacunasTcpClient (client-core) & AtomicLong, volatile y synchronized(\allowbreak ioLock) & Secuencia FIFO de peticiones, estado \emph{lock-free} para EDT y desconexión no bloqueante. \\
+ThemeManager / WrapPanel & volatile, CopyOnWrite\allowbreak ArrayList, synchronized & Sincronización de tema en EDT, lista segura de listeners y medición segura en árbol AWT. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Análisis Formal de las 4 Condiciones de Coffman (Ausencia de \emph{Deadlock})}
+
+Para que ocurra un interbloqueo (\emph{deadlock}), deben cumplirse simultáneamente las cuatro condiciones de Coffman: (1) exclusión mutua, (2) retención y espera (\emph{hold and wait}), (3) no expropiación y (4) espera circular. El diseño del sistema rompe explícitamente las condiciones (2) y (4) por construcción en ambos extremos de la red:
+
+\begin{enumerate}[leftmargin=1.5em,itemsep=3pt]
+  \item \textbf{Único candado de repositorio siempre liberado en \texttt{try/finally}:} Todo el estado compartido del servidor está resguardado por un único \texttt{rwLock} en \texttt{PacienteRepository}. Al no existir un segundo candado de datos que pueda tomarse en orden inverso, es matemáticamente imposible formar un ciclo de espera entre candados.
+  \item \textbf{Regla estricta de tareas hoja (\emph{leaf tasks}) en \texttt{ParallelOperationEngine}:} Ninguna tarea ejecutada dentro de \texttt{workerLanes} adquiere \texttt{rwLock}, realiza I/O bloqueante ni espera a otro futuro del mismo grupo \texttt{workerLanes}. Quien adquiere \texttt{rwLock} y espera en \texttt{awaitAll} es únicamente el hilo coordinador \texttt{client-handler-*}, eliminando todo riesgo de \emph{thread-pool starvation deadlock}.
+  \item \textbf{Cierre no bloqueante en el cliente (\texttt{VacunasTcpClient.disconnect()}):} Si un hilo lector estuviera bloqueado dentro de \texttt{reader.readLine()} reteniendo \texttt{ioLock}, el método \texttt{disconnect()} anula primero \texttt{this.socket = null} y cierra el socket físico (\texttt{closeQuietly(currentSocket)}) \textbf{antes} de entrar al bloque \texttt{synchronized (ioLock)}. Esto interrumpe inmediatamente la llamada bloqueante del kernel con \texttt{IOException}, liberando \texttt{ioLock} sin jamás quedar en espera circular al cerrar la aplicación o reconectar.
+\end{enumerate}
+
+\subsection{Prevención de Inanición y Persistencia Atómica Ordenada}
+
+Para evitar la inanición (\emph{starvation}) tanto en consultas como en admisión de red, tanto \texttt{new ReentrantReadWriteLock(true)} como \texttt{new Semaphore(maxClients, true)} activan la política justa FIFO (\texttt{fair = true}): cuando un escritor solicita \texttt{writeLock}, los nuevos lectores que arriben después se forman detrás de él y esperan su turno.
+
+Asimismo, las mutaciones en \texttt{executeWrite} garantizan la preservación posicional de \texttt{pacientes.txt}:
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+  \item \texttt{ADD\_PATIENT} agrega el nuevo registro al final (\texttt{workingCopy.add(nuevo)}).
+  \item \texttt{UPDATE\_PATIENT}, \texttt{REGISTER\_APPLIED\_\allowbreak VACCINE}, \texttt{ADD\_UPCOMING\_\allowbreak VACCINE} y \texttt{MODIFY\_OR\_DELETE\_\allowbreak VACCINE} sustituyen exactamente en el índice encontrado (\texttt{workingCopy.set(targetIndex, updated)}), conservando inalterada la posición de línea del paciente en el archivo.
+  \item \texttt{DELETE\_PATIENT} elimina en \texttt{targetIndex} preservando el orden relativo de los demás registros.
+\end{itemize}
+Antes de reasignar \texttt{this.pacientes} y reconstruir \texttt{this.normalizedIndex}, \texttt{persistAtomically} escribe toda la instantánea en UTF-8 sobre el archivo temporal \texttt{pacientes.txt.tmp} usando \texttt{FileChannel}, fuerza el vaciado físico a disco con \texttt{channel.force(true)} (\emph{fsync}) y reemplaza atómicamente con \texttt{Files.move(..., REPLACE\_EXISTING, ATOMIC\_MOVE)} (con respaldo \texttt{REPLACE\_EXISTING} si el sistema de archivos no admite movimiento atómico). Si ocurre cualquier error de disco, la excepción aborta antes de actualizar las referencias en RAM, manteniendo una correspondencia exacta entre memoria y almacenamiento secundario.
+
+% ==============================================================================
+% SECCIÓN 7: CATÁLOGO CLÍNICO, PROTOCOLO Y REGLAS UX
+% ==============================================================================
+\section{Catálogo de las 14 Funcionalidades Clínicas, Protocolo NDJSON y Datos}
+
+En lugar de exponer un menú numérico plano, ambas interfaces cliente agrupan las 14 funcionalidades clínicas originales en \textbf{cinco secciones naturales}, complementadas con búsqueda multicriterio y monitoreo de salud (\texttt{OperationType}, Tabla~\ref{tab:catalogo}).
+
+\begin{longtable}{>{\raggedright\arraybackslash\bfseries\footnotesize}p{2.3cm} >{\raggedright\arraybackslash\ttfamily\scriptsize}p{4.3cm} >{\centering\arraybackslash\footnotesize}p{1.2cm} >{\raggedright\arraybackslash\small}p{7.8cm}}
+\caption{Catálogo completo de operaciones en \texttt{OperationType} y estrategia de ejecución} \label{tab:catalogo} \\
+\toprule
+\textrm{\normalsize Sección} & \textrm{\normalsize Constante \texttt{OperationType}} & \textrm{\normalsize Lock} & Descripción funcional y estrategia paralela \\
+\midrule
+\endfirsthead
+\toprule
+\textrm{\normalsize Sección} & \textrm{\normalsize Constante \texttt{OperationType}} & \textrm{\normalsize Lock} & Descripción funcional y estrategia paralela \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Directorio & LIST\_PATIENT\_NAMES & READ & Listado alfabético de nombres limpios sin comas (\texttt{nombreVisible}) mediante orden local por segmento y \texttt{kWayMerge}. \\
+Directorio & LIST\_PATIENTS\_\allowbreak PAGINATED & READ & Listado alfabético completo paginado de 5 en 5 (\texttt{kWayMerge} + recorte \texttt{paginate} sin alterar memoria ni disco). \\
+Directorio & GET\_PATIENT\_DETAIL & READ & Consulta completa de expediente por nombre normalizado con edad exacta calculada a la fecha de trabajo. \\
+\midrule
+Gestión Pacientes & ADD\_PATIENT & WRITE & Alta con verificación paralela de duplicados (insensible a comas/acentos); agrega al final de \texttt{pacientes.txt}. \\
+Gestión Pacientes & UPDATE\_PATIENT & WRITE & Modificación de nombre o fecha de nacimiento con localización paralela; conserva posición de línea en disco. \\
+Gestión Pacientes & DELETE\_PATIENT & WRITE & Eliminación de expediente localizada en paralelo; conserva orden relativo de registros restantes. \\
+\midrule
+Gestión Vacunas & REGISTER\_APPLIED\_\allowbreak VACCINE & WRITE & Registra vacuna aplicada y ofrece retirar automáticamente su homónima en próximas dosis. \\
+Gestión Vacunas & ADD\_UPCOMING\_\allowbreak VACCINE & WRITE & Programa una vacuna próxima (\texttt{TipoVacuna.PROXIMA}) preservando índice del paciente. \\
+Gestión Vacunas & MODIFY\_OR\_DELETE\_\allowbreak VACCINE & WRITE & Actualiza (\texttt{UPDATE}) o elimina (\texttt{DELETE}) una vacuna aplicada o próxima por índice. \\
+\midrule
+Consultas y Agenda & FIND\_BY\_AGE\_RANGE & READ & Filtra en paralelo pacientes cuya edad a \texttt{workDate} está en \texttt{[minAge, maxAge]} y ordena alfabéticamente. \\
+Consultas y Agenda & UPCOMING\_VACCINE\_\allowbreak NEXT\_7\_DAYS & READ & Agenda flexible (\texttt{AgendaDateMode}: próximos 7 días, fecha exacta o cualquier fecha) filtrable por paciente, vacuna y/o fecha. \\
+Consultas y Agenda & APPLIED\_VACCINES\_\allowbreak CURRENT\_MONTH & READ & Pacientes (nombre, edad, dosis y fechas) con aplicaciones registradas en el mes y año de \texttt{workDate}. \\
+\midrule
+Estadísticas & STATS\_APPLIED\_\allowbreak LAST\_WEEK & READ & Conteo total de dosis aplicadas en \texttt{[workDate - 7d, workDate]} más desglose ordenado por paciente. \\
+Estadísticas & STATS\_UPCOMING\_\allowbreak VACCINE\_NEXT\_MONTH & READ & Total de dosis programadas de una vacuna específica para \texttt{YearMonth.from(workDate).plusMonths(1)}. \\
+\midrule
+Soporte y Salud & SEARCH\_PATIENTS /\newline PING\_STATUS & READ & Búsqueda multicriterio (\texttt{ALL}, \texttt{NAME}, \texttt{BIRTH\_DATE}, \texttt{VACCINE}) y telemetría de salud (sin incrementar contadores R/W). \\
+\end{longtable}
+
+\subsection{Protocolo NDJSON sobre TCP y Reglas de Exclusión}
+
+La comunicación cliente-servidor emplea JSON compacto delimitado por salto de línea (\texttt{NDJSON} en UTF-8, validado por \texttt{ProtocolCodec.encode} para prohibir saltos internos \texttt{'\textbackslash n'} o \texttt{'\textbackslash r'}). Cada transacción valida de extremo a extremo un identificador único y un número de secuencia creciente:
+
+\begin{lstlisting}[style=javaStyle,caption={Ejemplo real de solicitud y respuesta NDJSON con telemetría de hilos (\texttt{ExecutionMetadata})}]
+// Solicitud enviada por VacunasTcpClient bajo synchronized(ioLock):
+{"requestId":"Estacion-GUI-4","sequence":4,"operation":"LIST_PATIENTS_PAGINATED","clientLabel":"Estacion-GUI","payload":{"page":1,"pageSize":5}}
+
+// Respuesta devuelta por ClientHandler bajo synchronized(socketWriteLock):
+{"requestId":"Estacion-GUI-4","sequence":4,"operation":"LIST_PATIENTS_PAGINATED","status":"OK","errorCode":null,"errorMessage":null,"meta":{"clientHandlerThread":"client-handler-1 (id=29)","workerThreads":["worker-pool-5 (id=25)","worker-pool-6 (id=26)","worker-pool-7 (id=27)","worker-pool-8 (id=28)"],"lockMode":"READ","partitions":4,"durationMs":3,"serverTimestamp":"2026-11-29T00:15:00-06:00"},"data":{"page":1,"pageSize":5,"totalPatients":15,"totalPages":3,"items":[...]}}
+\end{lstlisting}
+
+Para blindar al servidor contra errores de red y lecturas distorsionadas:
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+  \item \textbf{Lectura acotada (\texttt{ClientHandler.readBoundedLine}):} impone un tope de \texttt{MAX\_LINE\_CHARS = 1\,048\,576} caracteres por mensaje (previniendo agotamiento de memoria) y descarta fragmentos sin terminador \texttt{'\textbackslash n'} si un cliente cae a mitad de envío.
+  \item \textbf{Validación FIFO estricta en cliente (\texttt{VacunasTcpClient.send}):} comprueba \texttt{reqId.equals(response.requestId()) \&\& seq == response.sequence()}, lanzando \texttt{ClientException} ante cualquier discrepancia.
+  \item \textbf{Exclusión de \texttt{PING\_STATUS} en métricas:} en \texttt{OperationDispatcher}, las operaciones clínicas invocan \texttt{metrics.recordRead()} o \texttt{metrics.recordWrite()}, mientras que \texttt{PING\_STATUS} omite ambos contadores para que los sondeos automáticos de interfaz no alteren las estadísticas de operación clínica.
+\end{itemize}
+
+\subsection{Parseo de Casos Borde, Formato de Nombres (\texttt{NombreFormato}) y Agenda Flexible}
+
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+  \item \textbf{Validación estricta de fechas (\texttt{FechaParser}):} emplea \texttt{dd/MM/uuuu} con \texttt{ResolverStyle.STRICT} validando calendario gregoriano y años bisiestos reales (acepta \texttt{29/02/2024} y \texttt{29/02/2000}; rechaza \texttt{29/02/2023}, \texttt{29/02/1900} y \texttt{31/04/2026}).
+  \item \textbf{Casos borde reales de \texttt{pacientes.txt} (\texttt{PacienteFileParser}):} elimina BOM UTF-8 (\texttt{\textbackslash uFEFF}), aplica \texttt{split(";", -1)} para no perder campos finales vacíos, normaliza un quinto campo en blanco generado por un punto y coma extra (caso real de la línea 10 \texttt{Emilia Vargas Soto; 29/06/2020; influenza, 02/10/2026; ;}), interpreta \texttt{""} y \texttt{"."} como listas vacías y preserva comas en nombres almacenados (como \texttt{Gael, Razo, Montanez}).
+  \item \textbf{Desacoplamiento almacén vs. interfaz (\texttt{NombreFormato}):} mantiene las comas en el almacén \texttt{pacientes.txt}, pero las elimina en toda pantalla GUI y TUI mediante \texttt{toDisplayName} y \texttt{nombreVisible()} (\texttt{Gael Razo Montanez}). El alta y edición capturan 3 campos estructurados (\emph{Nombre(s)}, \emph{Primer Apellido}, \emph{Segundo Apellido (opcional)}) unidos con \texttt{toStorageName} y descompuestos con \texttt{splitForForm}. La normalización Unicode NFD (\texttt{normalizeForSearch} y \texttt{matchesTokens}) permite buscar o detectar duplicados ignorando comas, acentos, mayúsculas y orden de palabras.
+  \item \textbf{Agenda flexible (\texttt{AgendaDateMode}):} mediante \texttt{UpcomingNext7DaysRequest}, el usuario puede consultar vacunas próximas combinando o aislando tres filtros opcionales: paciente normalizado, vacuna normalizada y fecha (\texttt{NEXT\_7\_DAYS}, \texttt{EXACT\_DATE} o \texttt{ANY\_DATE}), exigiendo únicamente que exista al menos un filtro activo.
+\end{itemize}
+
+% ==============================================================================
+% SECCIÓN 8: INTERFACES DESACOPLADAS, EDT Y PORTABILIDAD
+% ==============================================================================
+\section{Interfaces Desacopladas (GUI / TUI), Thread-Safety en EDT y Portabilidad}
+
+Toda la comunicación de red, serialización de DTOs y manejo de errores reside en \texttt{client-core} (\texttt{VacunasClientService}), de modo que \texttt{client-gui} y \texttt{client-tui} permanecen completamente desacoplados de sockets TCP sin duplicar lógica de protocolo.
+
+\begin{itemize}[leftmargin=1.5em,itemsep=3pt]
+  \item \textbf{Interfaz de Consola (\texttt{client-tui}):} construida con Lanterna 3.1.5 y paleta True-Color de 24 bits (\texttt{CatppuccinLanternaTheme}), organiza el menú por secciones (atajos \texttt{1--7}, \texttt{F2} para alternar Mocha/Latte, \texttt{Esc} para volver y \texttt{Q} para salir), presenta telemetría continua de hilos en la barra inferior, captura nombres en 3 campos y ofrece el selector interactivo \texttt{TuiSupport.pickWithSuggestions} para autocompletar pacientes y vacunas en tiempo real. \texttt{createAdaptiveTerminal()} habilita compatibilidad tanto con terminales Linux como consolas Windows.
+  \item \textbf{Interfaz Gráfica (\texttt{client-gui}):} desarrollada en Swing + FlatLaf 3.8 con temas \texttt{CatppuccinMochaLaf} y \texttt{CatppuccinLatteLaf} (acentos \textbf{Sapphire} y \textbf{Peach}), navegación por \texttt{CardLayout} en 5 secciones, tarjeta en vivo de salud del servidor, barra inferior \texttt{ThreadTelemetryBar}, componentes redondeados (\texttt{RoundedCardPanel}, \texttt{BadgeChip}, \texttt{WrapPanel}) e iconos vectoriales propios pintados en \texttt{Graphics2D} (\texttt{VectorIcons}) para evitar dependencias de fuentes emoji del sistema.
+  \item \textbf{Seguridad estricta en el Swing EDT:} el arranque corre en \texttt{SwingUtilities.invokeLater}, todas las llamadas TCP se ejecutan fuera del Event Dispatch Thread usando \texttt{SwingWorker} (\texttt{GuiHelpers.runAsync}), el autocompletado en vivo (\texttt{SuggestionCatalog} + \texttt{AutoSuggestSupport}) actualiza catálogos en segundo plano publicando listas inmutables en campos \texttt{volatile} con un \texttt{JPopupMenu} no focalizable ordenado por \texttt{NombreFormato.rankMatch}, los widgets suscritos a \texttt{ThemeManager} se registran/limpian en \texttt{addNotify()}/\texttt{removeNotify()} y el cierre de ventana libera el socket desde el hilo daemon \texttt{client-close}.
+  \item \textbf{Portabilidad Linux, Windows y Docker:} el entorno recomendado es \textbf{JDK 25 (LTS) o superior} (ya que dependencias modernas de pruebas como JUnit 6.1.3 presentan incompatibilidad de versión bajo JDK 21), los scripts en \texttt{scripts/} abarcan Bash (\texttt{.sh}, exportando \texttt{\_JAVA\_AWT\_WM\_\allowbreak NONREPARENTING=1} para Wayland/Hyprland), PowerShell (\texttt{.ps1}) y CMD (\texttt{.bat}), el manifiesto de GUI declara \texttt{Enable-Native-Access: ALL-UNNAMED} y \texttt{docker-compose.yml} despliega contenedores sobre \texttt{eclipse-temurin:25-jre} en red bridge \texttt{172.28.0.0/24}.
+\end{itemize}
+
+% ==============================================================================
+% SECCIÓN 9: VALIDACIÓN EXPERIMENTAL Y CONCLUSIONES
+% ==============================================================================
+\section{Validación Experimental, Pruebas de Estrés y Conclusiones}
+
+\subsection{Batería Automatizada JUnit Jupiter (16 Casos en 5 Módulos)}
+
+El proyecto incorpora 16 pruebas automatizadas ejecutables con \texttt{mvn clean test}. Para aislar completamente las pruebas del archivo maestro operativo, las suites cargan copias dedicadas \texttt{pacientes-seed.txt} desde \texttt{common/src/test/resources} y \texttt{server/src/test/resources} (Tabla~\ref{tab:pruebas}).
+
+\begin{table}[htbp]
+\centering
+\caption{Cobertura de pruebas automatizadas implementadas en el repositorio}
+\label{tab:pruebas}
+\small
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.22}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash\ttfamily\footnotesize}p{2.1cm} >{\raggedright\arraybackslash\ttfamily\footnotesize}p{4.3cm} >{\centering\arraybackslash\footnotesize}p{1.2cm} >{\raggedright\arraybackslash\small}X}
+\toprule
+\textrm{\normalsize Módulo} & \textrm{\normalsize Clase de Prueba} & \textrm{\normalsize Casos} & Aspectos verificados directamente \\
+\midrule
+common & FechaParserTest & 2 & Años bisiestos (\texttt{29/02/2024}, \texttt{29/02/2000}) y rechazo estricto de fechas inválidas (\texttt{29/02/2023}, \texttt{29/02/1900}, \texttt{31/04/2026}). \\
+common & NombreFormatoTest & 2 & Conversión almacén-interfaz sin comas visibles, normalización sin acentos y coincidencia de tokens en orden libre. \\
+common & PacienteFileParserTest & 3 & Carga íntegra de 15 registros semilla (línea 10, \texttt{"."}, comas en nombres), \emph{round-trip} UTF-8 con BOM y rechazo de errores. \\
+common & ProtocolCodecTest & 2 & Codificación y decodificación NDJSON en una sola línea para solicitudes y respuestas con \texttt{ExecutionMetadata}. \\
+server & ParallelOperation\allowbreak EngineTest & 2 & Exactitud clínica de consultas (incluyendo \texttt{AgendaDateMode}) y estadísticas, $\ge 2$ hilos trabajadores por petición y preservación de orden en \texttt{pacientes.txt}. \\
+server & Concurrency\allowbreak IntegrationTest & 1 & Estrés TCP real con \textbf{12 clientes simultáneos} coordinados por \texttt{CountDownLatch}: verifica 12 hilos \texttt{client-handler-*} distintos, secuencia FIFO \texttt{1..6}, $\ge 2$ carriles y particiones por petición, exclusión de \texttt{PING\_STATUS} en métricas R/W, caída abrupta a mitad de JSON, UTF-8 y rechazo de duplicados. \\
+client-core & ClientConfigTest & 2 & Parseo CLI (\texttt{--tui}, \texttt{--gui}, \texttt{--host}, \texttt{--port}, \texttt{--theme}, \texttt{--name}, \texttt{--work-date}) y rechazo de argumentos inválidos. \\
+client-tui & CatppuccinLanterna\allowbreak ThemeTest & 1 & Construcción válida de temas Lanterna True-Color Mocha y Latte. \\
+client-gui & CatppuccinThemeTest & 1 & Carga de LAF FlatLaf Mocha/Latte, propiedades de paleta Sapphire/Peach (sin Mauve) e iconos vectoriales \texttt{VectorIcons}. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Validación Operativa en Red Local Real (2 Laptops) y Docker}
+
+Además de las pruebas unitarias e integración en Maven, el sistema fue validado en entorno distribuido real conectando dos equipos Linux independientes en red local inalámbrica y mediante contenedores Docker:
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
+  \item \textbf{Despliegue real en dos laptops:} el servidor se ejecutó en el equipo anfitrión con \texttt{./scripts/run-server.sh --bind 0.0.0.0 --port 5050 --workers 8} tras habilitar el puerto TCP \texttt{5050} en el firewall y desactivar temporalmente el ahorro de energía inalámbrico (\texttt{iw dev <interfaz> set power\_save off}) para eliminar micropausas Wi-Fi; desde la segunda laptop se conectaron clientes GUI y TUI concurrentes apuntando a la dirección IPv4 del servidor (\texttt{--host <IP\_SERVIDOR>}), verificando en vivo la telemetría de distintos hilos \texttt{client-handler-*} y la propagación instantánea de altas y vacunas entre ambos equipos.
+  \item \textbf{Simulación aislada con Docker Compose:} la definición en \texttt{docker-compose.yml} crea la subred bridge \texttt{172.28.0.0/24} comunicando al servidor (\texttt{172.28.0.10}) con múltiples clientes TUI independientes (\texttt{172.28.0.20} y \texttt{172.28.0.30}) compartiendo el almacenamiento montado sobre \texttt{./server/data}.
+\end{enumerate}
+
+\subsection{Conclusiones}
+
+El diseño e implementación del Sistema Distribuido Cliente-Servidor de Vacunas Pediátricas demuestra cómo combinar formalismo concurrente y arquitectura pragmática en Java moderno:
+
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+  \item La separación entre \textbf{concurrencia de sesiones} (\texttt{VacunasServer} + hilos \texttt{client-handler-*}) y \textbf{paralelismo interno por partición de datos} (\texttt{ParallelOperationEngine} con carriles dedicados \texttt{worker-pool-1..N}) permite atender múltiples clientes en red mientras cada consulta aprovecha múltiples núcleos simultáneamente.
+  \item El análisis formal mediante las \textbf{Condiciones de Bernstein}, los tres \textbf{Grafos de Dependencias (DAGs)} y los algoritmos \textbf{\texttt{COBEGIN--COEND}} certifica por qué las particiones contiguas sobre la instantánea inmutable operan libres de carreras sin necesidad de candados internos, mientras la protección externa con \texttt{ReentrantReadWriteLock(true)} y el cumplimiento estricto de la regla de tareas hoja rompen las condiciones de Coffman para interbloqueos.
+  \item La combinación en RAM de arreglo inmutable (\texttt{ArrayList}), tabla hash normalizada (\texttt{HashMap} en $O(1)$) y fusión \emph{k-way merge} (\texttt{PriorityQueue} en $O(N \log K)$), acoplada a escritura atómica en \texttt{pacientes.txt} (\texttt{.tmp} + \texttt{fsync} + \texttt{ATOMIC\_MOVE}), garantiza durabilidad en disco y preservación de orden original sin introducir complejidad innecesaria de motores externos.
+  \item Finalmente, desacoplar \texttt{client-core} de Swing y Lanterna permitió entregar dos interfaces completas, thread-safe en EDT, con formato natural de nombres sin comas visibles, autocompletado inteligente y agenda clínica flexible, totalmente validadas tanto por la batería automatizada de 16 pruebas como en operación real entre múltiples equipos.
+\end{itemize}
+
+\end{document}

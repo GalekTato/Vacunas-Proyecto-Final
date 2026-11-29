@@ -280,3 +280,12 @@ nombre; fecha_nacimiento; vacunas_aplicadas; vacunas_proximas
 - Las listas vacías pueden aparecer en blanco o con `.` (por ejemplo: `Alma Sofia Torres; 08/01/2021; ; .`).
 - Los nombres pueden incluir comas (por ejemplo: `Gael, Razo, Montanez`).
 - Se incluye la fecha de trabajo recomendada **`15/10/2026`** para explorar los registros de octubre de 2026 incluidos en el conjunto de datos inicial.
+
+---
+
+## Documentación Entregable (`docs/`)
+
+- [`docs/reporte_proyecto_final.pdf`](docs/reporte_proyecto_final.pdf) — Reporte técnico del proyecto final (arquitectura, Condiciones de Bernstein, DAGs, pseudocódigo `COBEGIN--COEND`, estructuras de datos, protocolo y pruebas).
+- [`docs/especificacion_tecnica.pdf`](docs/especificacion_tecnica.pdf) — Especificación técnica de módulos, concurrencia, complejidad y almacenamiento.
+- [`docs/manual_usuario.pdf`](docs/manual_usuario.pdf) — Manual de usuario para compilación, ejecución local/LAN y operación de GUI y TUI.
+- [`docs/latex/`](docs/latex/) — Código fuente LaTeX (`.tex`) de los tres documentos entregables.

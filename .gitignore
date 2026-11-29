@@ -53,6 +53,12 @@ server/data/*.tmp
 !server/data/pacientes.txt
 
 # ==============================================================================
-# Documentación privada y reportes académicos locales (NO subir a GitHub)
+# Auxiliares de compilación LaTeX y carpeta local de varios
 # ==============================================================================
-docs-privado/
+*.aux
+*.out
+*.toc
+*.synctex.gz
+*.fdb_latexmk
+*.fls
+Otros/

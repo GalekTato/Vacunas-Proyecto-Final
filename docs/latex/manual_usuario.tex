@@ -1,0 +1,366 @@
+\documentclass[11pt,letterpaper]{article}
+
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[utf8]{inputenc}
+  \usepackage[T1]{fontenc}
+\fi
+\usepackage[spanish,provide=*]{babel}
+\AtBeginDocument{\renewcommand{\tablename}{Tabla}}
+
+\usepackage[margin=2.1cm,top=2.4cm,bottom=2.4cm]{geometry}
+\usepackage{microtype}
+\DisableLigatures{encoding = *, family = tt* }
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{listings}
+\usepackage{tcolorbox}
+\tcbuselibrary{skins,breakable}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{float}
+\usepackage{hyperref}
+
+\definecolor{buapBlue}{HTML}{003B5C}
+\definecolor{buapAccent}{HTML}{1B6B93}
+\definecolor{softBg}{HTML}{F4F7FA}
+\definecolor{tipBg}{HTML}{EEF7F2}
+\definecolor{tipBorder}{HTML}{2B7A4B}
+\definecolor{warnBg}{HTML}{FFF6EC}
+\definecolor{warnBorder}{HTML}{D96B27}
+\definecolor{borderGray}{HTML}{CBD5E1}
+\definecolor{codeBg}{HTML}{F8FAFC}
+\definecolor{codeComment}{HTML}{64748B}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=buapBlue,
+  urlcolor=buapAccent,
+  citecolor=buapBlue,
+  pdftitle={Manual de Usuario - Sistema de Gestión de Vacunas Pediátricas},
+  pdfauthor={García Vera, López Momox, Mestizo Piedra, Razo Montañez}
+}
+
+\titleformat{\section}
+  {\Large\bfseries\color{buapBlue}}
+  {\thesection.}{0.6em}{}[\vspace{2pt}{\color{buapAccent}\titlerule[0.8pt]}]
+\titleformat{\subsection}
+  {\large\bfseries\color{buapAccent}}
+  {\thesubsection}{0.6em}{}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{codeComment}\textsc{BUAP --- FCC | Manual de Usuario}}
+\fancyhead[R]{\small\color{codeComment}\textsc{Sistema de Vacunas Pediátricas}}
+\fancyfoot[L]{\small\color{codeComment}Guía Operativa para Servidor Central, Cliente GUI y Cliente TUI}
+\fancyfoot[R]{\small\color{buapBlue}\textbf{\thepage}}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.4pt}
+
+\newtcolorbox{userbox}[1][]{
+  colback=softBg,
+  colframe=buapBlue,
+  boxrule=0.8pt,
+  arc=4pt,
+  left=10pt,
+  right=10pt,
+  top=8pt,
+  bottom=8pt,
+  #1
+}
+
+\newtcolorbox{tipbox}[1][]{
+  colback=tipBg,
+  colframe=tipBorder,
+  boxrule=0.8pt,
+  arc=4pt,
+  left=10pt,
+  right=10pt,
+  top=7pt,
+  bottom=7pt,
+  #1
+}
+
+\newtcolorbox{warnbox}[1][]{
+  colback=warnBg,
+  colframe=warnBorder,
+  boxrule=0.8pt,
+  arc=4pt,
+  left=10pt,
+  right=10pt,
+  top=7pt,
+  bottom=7pt,
+  #1
+}
+
+\lstset{
+  language=bash,
+  backgroundcolor=\color{codeBg},
+  frame=single,
+  rulecolor=\color{borderGray},
+  basicstyle=\ttfamily\footnotesize,
+  commentstyle=\color{codeComment}\itshape,
+  breaklines=true,
+  showstringspaces=false,
+  literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1
+           {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1
+           {ñ}{{\~n}}1 {Ñ}{{\~N}}1 {ü}{{\"u}}1 {Ü}{{\"U}}1
+}
+
+\setlength{\parskip}{0.45em}
+\setlength{\parindent}{0pt}
+\setlength{\emergencystretch}{4em}
+\tolerance=1200
+\hbadness=2500
+
+\begin{document}
+
+% ==============================================================================
+% PORTADA
+% ==============================================================================
+\begin{titlepage}
+\thispagestyle{empty}
+\centering
+
+\vspace*{0.5cm}
+{\large\bfseries\color{buapBlue} BENEMÉRITA UNIVERSIDAD AUTÓNOMA DE PUEBLA}\\[4pt]
+{\normalsize\bfseries\color{buapAccent} FACULTAD DE CIENCIAS DE LA COMPUTACIÓN}
+
+\vspace{0.8cm}
+\rule{\textwidth}{1.5pt}\\[0.5cm]
+{\Large\bfseries Programación Concurrente y Paralela}\\[4pt]
+{\normalsize Periodo: Otoño 2026}\\[0.3cm]
+{\normalsize\textbf{Profesora:} Dra. Hilda Castillo Zacatelco}
+\vspace{0.4cm}
+\rule{\textwidth}{1.5pt}
+
+\vspace{1.5cm}
+{\Huge\bfseries\color{buapBlue} Manual de Usuario}\\[0.5cm]
+{\LARGE\bfseries Sistema Distribuido Cliente-Servidor\\[4pt] de Gestión de Vacunas Pediátricas}
+
+\vspace{0.7cm}
+{\large\color{codeComment} Guía paso a paso de instalación, conexión en red local,\\ uso de la interfaz gráfica (GUI), consola (TUI) y solución de problemas}
+
+\vspace{1.4cm}
+\begin{userbox}[title={\textbf{Equipo de Desarrollo}},coltitle=white,colbacktitle=buapBlue]
+\begin{itemize}[leftmargin=1.4em,itemsep=4pt]
+  \item \textbf{García Vera Oscar Uriel}
+  \item \textbf{López Momox Limhi Gerson}
+  \item \textbf{Mestizo Piedra Jimmy Joey}
+  \item \textbf{Razo Montañez Gael Askary}
+\end{itemize}
+\end{userbox}
+
+\vfill
+\begin{userbox}[colback=white,colframe=borderGray]
+\centering\small
+Compatible con \textbf{Linux}, \textbf{Windows} y \textbf{Docker} $\cdot$ Se recomienda \textbf{Java (JDK) 25 LTS o superior} y \textbf{Maven 3.9+}
+\end{userbox}
+
+\vspace{0.5cm}
+{\small\color{codeComment} Puebla, Pue. --- Otoño 2026}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+% ==============================================================================
+% SECCIÓN 1
+% ==============================================================================
+\section{Introducción y Requisitos Previos}
+
+Este manual describe cómo iniciar, conectar y operar el \textbf{Sistema de Gestión de Vacunas Pediátricas}, el cual centraliza los expedientes clínicos en un servidor único y permite atender consultas y actualizaciones simultáneas desde múltiples computadoras mediante dos interfaces:
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+  \item \textbf{Interfaz Gráfica de Escritorio (GUI):} diseñada con Swing y FlatLaf (temas claro y oscuro Catppuccin), tablas paginadas, chips de estado, autocompletado inteligente en vivo y barra inferior con telemetría de hilos.
+  \item \textbf{Interfaz de Terminal (TUI):} aplicación ligera en consola basada en Lanterna, ideal para sesiones rápidas, equipos remotos por SSH o pruebas simultáneas en varias ventanas.
+\end{itemize}
+
+\subsection{Requisitos del Sistema}
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+  \item \textbf{Java (JDK) 25 LTS o superior (recomendado):} verificado con \texttt{java -version}. Evite ejecutar las pruebas o el empaquetado con JDK 21, ya que las dependencias modernas del entorno de pruebas (como JUnit 6) producen errores de compatibilidad en JDK 21.
+  \item \textbf{Apache Maven 3.9 o superior:} verificado con \texttt{mvn -version} (necesario la primera vez para compilar los archivos ejecutables \texttt{.jar}).
+  \item \textbf{Sistema operativo:} Linux (incluyendo Wayland/Hyprland, X11, Debian, Arch) o Windows 10/11 (PowerShell o Símbolo del sistema).
+\end{itemize}
+
+% ==============================================================================
+% SECCIÓN 2
+% ==============================================================================
+\section{Compilación e Inicio Rápido}
+
+Desde la raíz de la carpeta del proyecto (\texttt{Proyecto Final/}), ejecute una sola vez:
+
+\begin{lstlisting}
+# Verificar pruebas automatizadas
+mvn clean test
+
+# Generar los tres paquetes ejecutables (.jar)
+mvn clean package
+\end{lstlisting}
+
+Al terminar, los lanzadores incluidos en \texttt{scripts/} arrancan automáticamente el servidor o cualquiera de los dos clientes.
+
+\subsection{Ejecución en un Solo Equipo (\texttt{localhost})}
+
+\textbf{En Linux:}
+\begin{lstlisting}
+# Terminal 1: Servidor central (puerto 5050)
+chmod +x scripts/run-server.sh scripts/run-client.sh
+./scripts/run-server.sh --bind 0.0.0.0 --port 5050 --workers 8
+
+# Terminal 2: Cliente Gráfico (GUI)
+./scripts/run-client.sh --gui --host 127.0.0.1 --port 5050 --theme mocha --name Estacion-GUI --work-date 15/10/2026
+
+# Terminal 3 (opcional): Cliente en Consola (TUI)
+./scripts/run-client.sh --tui --host 127.0.0.1 --port 5050 --theme latte --name Terminal-TUI --work-date 15/10/2026
+\end{lstlisting}
+
+\textbf{En Windows (PowerShell):}
+\begin{lstlisting}
+# Ventana 1: Servidor
+.\scripts\run-server.ps1 --bind 0.0.0.0 --port 5050 --workers 8
+
+# Ventana 2: Cliente GUI
+.\scripts\run-client.ps1 --gui --host 127.0.0.1 --port 5050 --theme mocha --name Estacion-Win --work-date 15/10/2026
+\end{lstlisting}
+
+\begin{tipbox}
+\textbf{Fecha de trabajo recomendada para demostración:} el archivo semilla \texttt{server/data/pacientes.txt} incluye citas y dosis aplicadas en octubre de 2026. Usar \texttt{--work-date 15/10/2026} (o ajustarla en la barra superior de la GUI) permite visualizar de inmediato resultados reales en Agenda y Estadísticas.
+\end{tipbox}
+
+% ==============================================================================
+% SECCIÓN 3
+% ==============================================================================
+\section{Conexión de 2 o más Equipos en Red Local (LAN / Hotspot)}
+
+\begin{enumerate}[leftmargin=1.5em,itemsep=3pt]
+  \item \textbf{Asegurar red común sin aislamiento:} todas las laptops deben estar conectadas al mismo router doméstico o a un \textbf{Hotspot Wi-Fi directo} (las redes universitarias suelen bloquear tráfico entre alumnos mediante \emph{AP Isolation}). En Linux, puede crear una red directa desde la Laptop Servidor con:
+\begin{lstlisting}
+sudo nmcli device wifi hotspot ifname wlan0 ssid VacunasLAN password vacunas1234
+\end{lstlisting}
+  \item \textbf{Obtener la IP local del servidor:} en Linux ejecute \texttt{ip -4 addr show scope global} (tome la IP de su interfaz Wi-Fi, ej. \texttt{10.42.0.1} o \texttt{192.168.1.50}); en Windows ejecute \texttt{ipconfig}.
+  \item \textbf{Abrir temporalmente el puerto TCP \texttt{5050} en el firewall del servidor:}
+\begin{lstlisting}
+# Linux (según su firewall activo)
+sudo ufw allow 5050/tcp
+sudo iptables -I INPUT -p tcp --dport 5050 -j ACCEPT
+
+# Windows (PowerShell como Administrador)
+New-NetFirewallRule -DisplayName "Vacunas-TCP-5050" -Direction Inbound -Protocol TCP -LocalPort 5050 -Action Allow
+\end{lstlisting}
+  \item \textbf{Iniciar el servidor} escuchando en todas las interfaces (\texttt{--bind 0.0.0.0 --port 5050}) y \textbf{conectar los clientes} desde las demás computadoras pasando \texttt{--host <IP\_SERVIDOR>}:
+\begin{lstlisting}
+./scripts/run-client.sh --gui --host 10.42.0.1 --port 5050 --theme latte --name Laptop2-GUI --work-date 15/10/2026
+\end{lstlisting}
+\end{enumerate}
+
+\begin{warnbox}
+\textbf{Recomendación importante para Wi-Fi en Linux:} si experimenta desconexiones o avisos de \emph{timeout} intermitentes sobre Wi-Fi, desactive temporalmente el ahorro de energía de la tarjeta inalámbrica en ambas laptops (\texttt{sudo iw dev wlan0 set power\_save off}, sustituyendo \texttt{wlan0} por el nombre de su interfaz) y cierre las reglas temporales del firewall al terminar las pruebas.
+\end{warnbox}
+
+% ==============================================================================
+% SECCIÓN 4
+% ==============================================================================
+\section{Uso de la Interfaz Gráfica (GUI)}
+
+Al abrir la GUI observará cuatro zonas principales:
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
+  \item \textbf{Barra superior:} permite cambiar \textbf{Host}, \textbf{Puerto}, reconectar, fijar la \textbf{Fecha de Trabajo} (\texttt{DD/MM/AAAA}) y alternar el tema visual entre \textbf{Mocha} (oscuro) y \textbf{Latte} (claro).
+  \item \textbf{Barra lateral izquierda:} acceso a las cinco secciones clínicas y tarjeta en vivo de \textbf{Salud del Servidor} (pacientes cargados, clientes conectados, hilos internos y latencia).
+  \item \textbf{Área de trabajo central:} muestra pestañas limpias para cada tarea. Todos los nombres de pacientes se muestran siempre en formato natural sin comas (ej. \texttt{Gael Razo Montanez}).
+  \item \textbf{Barra inferior de telemetría:} indica estado TCP, hilo exclusivo asignado en el servidor, hilos trabajadores internos utilizados, tipo de candado (\texttt{READ} / \texttt{WRITE}), número de secuencia y tiempo de respuesta en milisegundos.
+\end{enumerate}
+
+\subsection{Uso del Autocompletado de Nombres y Vacunas}
+En todos los buscadores de paciente o vacuna basta con escribir unas letras —sin necesidad de comas, mayúsculas ni acentos (por ejemplo \texttt{gael montañez} o \texttt{razo})— para que aparezca la lista desplegable de sugerencias. Puede navegar con $\uparrow$/$\downarrow$, aceptar con \texttt{Enter} o hacer clic directo; en las vistas de detalle y edición de vacunas, al elegir una sugerencia se carga automáticamente el expediente.
+
+\subsection{Las 5 Secciones Clínicas en GUI}
+
+\begin{enumerate}[leftmargin=1.5em,itemsep=4pt]
+  \item \textbf{Directorio de Pacientes:}
+  \begin{itemize}[leftmargin=1.2em,itemsep=1pt]
+    \item \emph{Completo (5 en 5):} tabla alfabética paginada de 5 en 5 registros con panel derecho de chips azules (aplicadas) y naranjas (próximas), más botones rápidos para editar, gestionar vacunas o eliminar.
+    \item \emph{Solo Nombres:} listado alfabético completo con filtro instantáneo por palabras y botón \emph{Ver Detalle}.
+    \item \emph{Consulta Detallada:} buscador con sugerencias para revisar nacimiento, edad exacta calculada a la fecha de trabajo y esquema completo de vacunación.
+  \end{itemize}
+  \item \textbf{Gestión de Pacientes:}
+  \begin{itemize}[leftmargin=1.2em,itemsep=1pt]
+    \item \emph{Registrar Nuevo:} captura en campos separados \textbf{Nombre(s)}, \textbf{Primer apellido}, \textbf{Segundo apellido (opcional)}, fecha de nacimiento (\texttt{DD/MM/AAAA}) y vacunas iniciales opcionales. El sistema guarda automáticamente el registro al final de \texttt{pacientes.txt}.
+    \item \emph{Modificar Paciente:} permite buscar \textbf{Por Nombre} (con sugerencias) o \textbf{Por Fecha de Nacimiento}, precarga nombre y apellidos en sus campos respectivos y actualiza conservando la posición original del paciente.
+    \item \emph{Eliminar Paciente:} localiza por nombre o fecha, muestra resumen del expediente y solicita confirmación antes de borrar.
+  \end{itemize}
+  \item \textbf{Gestión de Vacunas:}
+  \begin{itemize}[leftmargin=1.2em,itemsep=1pt]
+    \item \emph{Registrar Aplicación:} ingresa paciente (con sugerencias), vacuna y fecha; incluye la casilla \emph{Si existe en próximas, retirarla automáticamente} para mover la dosis aplicada desde la agenda pendiente.
+    \item \emph{Agregar Próxima:} programa una dosis futura con fecha válida.
+    \item \emph{Modificar o Eliminar Vacuna:} carga las dos tablas (aplicadas y próximas) del paciente seleccionado para editar nombre/fecha o eliminar una entrada específica.
+  \end{itemize}
+  \item \textbf{Consultas y Agenda Clínica:}
+  \begin{itemize}[leftmargin=1.2em,itemsep=1pt]
+    \item \emph{Aplicadas del Mes:} tarjetas KPI (Mes/Año, pacientes atendidos y dosis totales) con detalle de dosis del mes de la fecha de trabajo.
+    \item \emph{Agenda de Vacunas Próximas:} permite buscar de manera \textbf{totalmente flexible} usando \textbf{cualquiera} de estos tres filtros (uno solo o combinados): \textbf{Paciente (opc.)}, \textbf{Vacuna (opc.)} y \textbf{Fecha} eligiendo entre \texttt{Próximos 7 días}, \texttt{Fecha exacta} o \texttt{Cualquier fecha}. El botón \emph{Limpiar Filtros} restablece la vista semanal general.
+    \item \emph{Intervalo de Edades:} lista los pacientes cuya edad cumplida a la fecha de referencia se encuentra entre mínima y máxima.
+  \end{itemize}
+  \item \textbf{Estadísticas:} muestra lado a lado el conteo total y desglose de \textbf{Vacunas Aplicadas en la Última Semana} y de una \textbf{Vacuna Próxima en el Siguiente Mes} (con autocompletado de vacunas).
+\end{enumerate}
+
+% ==============================================================================
+% SECCIÓN 5
+% ==============================================================================
+\section{Uso de la Interfaz de Terminal (TUI)}
+
+La TUI ofrece las mismas capacidades clínicas navegables íntegramente con teclado:
+
+\begin{table}[htbp]
+\centering
+\caption{Atajos de teclado en la interfaz de terminal (Lanterna)}
+\small
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.22}
+\begin{tabularx}{\textwidth}{>{\ttfamily\bfseries}p{2.8cm} X}
+\toprule
+\textrm{Tecla / Atajo} & Acción \\
+\midrule
+1 -- 5 & Abre directamente la sección clínica correspondiente. \\
+6 & Consulta \emph{Salud del Servidor Central} en ventana emergente. \\
+7 & Abre configuración de \emph{Host}, \emph{Puerto} y \emph{Fecha de trabajo}. \\
+F2 & Alterna el tema visual en caliente entre Mocha (oscuro) y Latte (claro). \\
+P / N & Retrocede (\emph{P}) o avanza (\emph{N}) páginas de 5 en 5 en el Directorio Completo. \\
+Enter & Selecciona una fila o botón; en diálogos \texttt{Sugerir} acepta la coincidencia filtrada. \\
+Esc / Q & \texttt{Esc} cierra la ventana actual; \texttt{Q} cierra el cliente desde el menú principal. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+En los diálogos de detalle, modificación, eliminación, gestión de vacunas, agenda y estadísticas aparece el botón \textbf{\texttt{Sugerir}} / \textbf{\texttt{Sugerencias...}}, que abre un buscador interactivo donde al escribir cualquier parte del nombre o vacuna la lista se filtra al instante sin necesidad de comas ni acentos. En \emph{Agenda de Vacunas Próximas} podrá dejar en blanco paciente o vacuna, cambiar \emph{Modo fecha} (\texttt{Próximos 7 días}, \texttt{Fecha exacta} o \texttt{Cualquier fecha}) y presionar \textbf{\texttt{Consultar}}.
+
+% ==============================================================================
+% SECCIÓN 6
+% ==============================================================================
+\clearpage
+\section{Solución de Problemas Frecuentes}
+
+La Tabla~\ref{tab:troubleshooting} resume los síntomas operativos más habituales al desplegar el servidor y los clientes en red local o entornos gráficos Linux/Windows, junto con su diagnóstico inmediato.
+
+\begin{table}[htbp]
+\centering
+\caption{Diagnóstico rápido de errores habituales}
+\label{tab:troubleshooting}
+\small
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash\bfseries\footnotesize}p{4.3cm} >{\raggedright\arraybackslash\small}X}
+\toprule
+Síntoma & Causa probable y solución \\
+\midrule
+No conecta desde otra laptop (\emph{Connection timed out}) & Firewall bloqueando puerto \texttt{5050} o red Wi-Fi con aislamiento entre clientes. Abra el puerto \texttt{5050/tcp} en el servidor o use un Hotspot directo entre laptops. \\
+Error \texttt{Read timed out} intermitente en Wi-Fi Linux & Ahorro de energía activo en el adaptador inalámbrico. Ejecute \texttt{sudo iw dev <interfaz> set power\_save off} en las laptops y pulse \emph{Reconectar}. \\
+Ventana GUI en blanco en Hyprland / Sway (Wayland) & Ejecute el cliente mediante \texttt{./scripts/run-client.sh --gui}, que exporta automáticamente \texttt{\_JAVA\_AWT\_WM\_\allowbreak NONREPARENTING=1}. \\
+Aviso \texttt{SERVER\_BUSY} al conectar & Se alcanzó el límite de clientes simultáneos (\texttt{--max-clients}, 64 por defecto). Desconecte clientes sin usar o aumente el parámetro al iniciar el servidor. \\
+Error de validación de fecha & Toda fecha debe cumplir estrictamente el calendario gregoriano en formato \texttt{DD/MM/AAAA} (ej. rechaza \texttt{29/02/2023}, acepta \texttt{29/02/2024}). \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\end{document}

@@ -7,6 +7,7 @@ import mx.edu.vacunas.client.core.ClientException;
 import mx.edu.vacunas.client.core.ServiceResult;
 import mx.edu.vacunas.client.core.VacunasClientService;
 import mx.edu.vacunas.common.parser.FechaParser;
+import mx.edu.vacunas.common.parser.NombreFormato;
 import mx.edu.vacunas.common.protocol.dto.*;
 
 import java.util.ArrayList;
@@ -55,15 +56,21 @@ public final class PatientManagementDialogs {
         window.setHints(List.of(Window.Hint.CENTERED));
 
         Panel form = new Panel(new GridLayout(2));
-        TextBox nombreBox = new TextBox(new TerminalSize(32, 1));
+        TextBox nombresBox = new TextBox(new TerminalSize(26, 1));
+        TextBox paternoBox = new TextBox(new TerminalSize(22, 1));
+        TextBox maternoBox = new TextBox(new TerminalSize(22, 1));
         TextBox nacimientoBox = new TextBox(new TerminalSize(14, 1), "15/05/2023");
         TextBox aplNombreBox = new TextBox(new TerminalSize(24, 1));
         TextBox aplFechaBox = new TextBox(new TerminalSize(14, 1));
         TextBox proxNombreBox = new TextBox(new TerminalSize(24, 1));
         TextBox proxFechaBox = new TextBox(new TerminalSize(14, 1));
 
-        form.addComponent(new Label("Nombre completo:"));
-        form.addComponent(nombreBox);
+        form.addComponent(new Label("Nombre(s):"));
+        form.addComponent(nombresBox);
+        form.addComponent(new Label("Primer apellido:"));
+        form.addComponent(paternoBox);
+        form.addComponent(new Label("Segundo apellido (opc.):"));
+        form.addComponent(maternoBox);
         form.addComponent(new Label("Nacimiento (DD/MM/AAAA):"));
         form.addComponent(nacimientoBox);
         form.addComponent(new Label("Vacuna aplicada inicial (opc.):"));
@@ -77,18 +84,20 @@ public final class PatientManagementDialogs {
 
         Button saveBtn = new Button("Registrar Paciente", () -> {
             try {
+                String storageName = NombreFormato.toStorageName(
+                        nombresBox.getText(), paternoBox.getText(), maternoBox.getText());
                 FechaParser.parse(nacimientoBox.getText());
                 List<VacunaDto> aplicadas = parseOptionalVaccine(aplNombreBox.getText(), aplFechaBox.getText(), "aplicada");
                 List<VacunaDto> proximas = parseOptionalVaccine(proxNombreBox.getText(), proxFechaBox.getText(), "próxima");
 
                 ServiceResult<AddPatientResponse> res = service.addPatient(new AddPatientRequest(
-                        nombreBox.getText(),
+                        storageName,
                         nacimientoBox.getText().trim(),
                         aplicadas,
                         proximas));
                 onTelemetry.accept(res);
                 TuiSupport.showInfo(gui, "Paciente Registrado",
-                        "Paciente '" + res.data().paciente().nombre() + "' agregado al final de pacientes.txt.\n"
+                        "Paciente '" + res.data().paciente().nombreVisible() + "' registrado correctamente.\n"
                                 + "Total de pacientes: " + res.data().totalPatients());
                 window.close();
             } catch (IllegalArgumentException | ClientException ex) {
@@ -122,12 +131,7 @@ public final class PatientManagementDialogs {
         resultsTable.setPreferredSize(new TerminalSize(58, 6));
         List<PacienteDto> matches = new ArrayList<>();
 
-        Panel searchRow = new Panel(new LinearLayout(Direction.HORIZONTAL));
-        searchRow.addComponent(modeBox);
-        searchRow.addComponent(new EmptySpace(new TerminalSize(1, 1)));
-        searchRow.addComponent(queryBox);
-        searchRow.addComponent(new EmptySpace(new TerminalSize(1, 1)));
-        searchRow.addComponent(new Button("Buscar", () -> {
+        Runnable doSearch = () -> {
             try {
                 SearchCriteria criteria = modeBox.getSelectedIndex() == 1 ? SearchCriteria.BIRTH_DATE : SearchCriteria.NAME;
                 ServiceResult<SearchResponse> res = service.searchPatients(queryBox.getText(), criteria);
@@ -136,7 +140,7 @@ public final class PatientManagementDialogs {
                 matches.addAll(res.data().items());
                 resultsTable.getTableModel().clear();
                 for (PacienteDto p : matches) {
-                    resultsTable.getTableModel().addRow(p.nombre(), p.fechaNacimiento());
+                    resultsTable.getTableModel().addRow(p.nombreVisible(), p.fechaNacimiento());
                 }
                 if (matches.isEmpty()) {
                     TuiSupport.showInfo(gui, "Sin resultados", "No se encontraron pacientes con ese criterio.");
@@ -144,7 +148,24 @@ public final class PatientManagementDialogs {
             } catch (IllegalArgumentException | ClientException ex) {
                 TuiSupport.showError(gui, "Error de búsqueda", ex.getMessage());
             }
+        };
+
+        Panel searchRow = new Panel(new LinearLayout(Direction.HORIZONTAL));
+        searchRow.addComponent(modeBox);
+        searchRow.addComponent(new EmptySpace(new TerminalSize(1, 1)));
+        searchRow.addComponent(queryBox);
+        searchRow.addComponent(new EmptySpace(new TerminalSize(1, 1)));
+        searchRow.addComponent(new Button("Sugerir", () -> {
+            String picked = TuiSupport.pickPatientWithSuggestions(
+                    gui, service, "Elegir Paciente", onToggleTheme, onTelemetry);
+            if (picked != null) {
+                modeBox.setSelectedIndex(0);
+                queryBox.setText(picked);
+                doSearch.run();
+            }
         }));
+        searchRow.addComponent(new EmptySpace(new TerminalSize(1, 1)));
+        searchRow.addComponent(new Button("Buscar", doSearch));
 
         resultsTable.setSelectAction(() -> {
             int row = resultsTable.getSelectedRow();
@@ -171,23 +192,32 @@ public final class PatientManagementDialogs {
             Runnable onToggleTheme,
             Consumer<ServiceResult<?>> onTelemetry) {
 
-        BasicWindow formWin = new BasicWindow("Editar: " + paciente.nombre());
+        BasicWindow formWin = new BasicWindow("Editar: " + paciente.nombreVisible());
         formWin.setHints(List.of(Window.Hint.CENTERED));
 
+        NombreFormato.NameParts parts = NombreFormato.splitForForm(paciente.nombre());
         Panel form = new Panel(new GridLayout(2));
-        TextBox newNameBox = new TextBox(new TerminalSize(32, 1), paciente.nombre());
+        TextBox nombresBox = new TextBox(new TerminalSize(26, 1), parts.nombres());
+        TextBox paternoBox = new TextBox(new TerminalSize(22, 1), parts.primerApellido());
+        TextBox maternoBox = new TextBox(new TerminalSize(22, 1), parts.segundoApellido());
         TextBox newBirthBox = new TextBox(new TerminalSize(14, 1), paciente.fechaNacimiento());
-        form.addComponent(new Label("Nuevo nombre:"));
-        form.addComponent(newNameBox);
+        form.addComponent(new Label("Nombre(s):"));
+        form.addComponent(nombresBox);
+        form.addComponent(new Label("Primer apellido:"));
+        form.addComponent(paternoBox);
+        form.addComponent(new Label("Segundo apellido (opc.):"));
+        form.addComponent(maternoBox);
         form.addComponent(new Label("Nueva fecha nacimiento (DD/MM/AAAA):"));
         form.addComponent(newBirthBox);
 
         Button saveBtn = new Button("Guardar Cambios", () -> {
             try {
+                String storageName = NombreFormato.toStorageName(
+                        nombresBox.getText(), paternoBox.getText(), maternoBox.getText());
                 FechaParser.parse(newBirthBox.getText());
                 ServiceResult<UpdatePatientResponse> res = service.updatePatient(new UpdatePatientRequest(
                         paciente.nombre(),
-                        newNameBox.getText(),
+                        storageName,
                         newBirthBox.getText().trim()));
                 onTelemetry.accept(res);
                 TuiSupport.showInfo(gui, "Paciente Actualizado",
@@ -223,12 +253,7 @@ public final class PatientManagementDialogs {
         resultsTable.setPreferredSize(new TerminalSize(62, 6));
         List<PacienteDto> matches = new ArrayList<>();
 
-        Panel searchRow = new Panel(new LinearLayout(Direction.HORIZONTAL));
-        searchRow.addComponent(modeBox);
-        searchRow.addComponent(new EmptySpace(new TerminalSize(1, 1)));
-        searchRow.addComponent(queryBox);
-        searchRow.addComponent(new EmptySpace(new TerminalSize(1, 1)));
-        searchRow.addComponent(new Button("Buscar", () -> {
+        Runnable doSearch = () -> {
             try {
                 SearchCriteria criteria = modeBox.getSelectedIndex() == 1 ? SearchCriteria.BIRTH_DATE : SearchCriteria.NAME;
                 ServiceResult<SearchResponse> res = service.searchPatients(queryBox.getText(), criteria);
@@ -238,26 +263,43 @@ public final class PatientManagementDialogs {
                 resultsTable.getTableModel().clear();
                 for (PacienteDto p : matches) {
                     resultsTable.getTableModel().addRow(
-                            p.nombre(),
+                            p.nombreVisible(),
                             p.fechaNacimiento(),
                             (p.aplicadas().size() + p.proximas().size()) + " reg.");
                 }
             } catch (IllegalArgumentException | ClientException ex) {
                 TuiSupport.showError(gui, "Error de búsqueda", ex.getMessage());
             }
+        };
+
+        Panel searchRow = new Panel(new LinearLayout(Direction.HORIZONTAL));
+        searchRow.addComponent(modeBox);
+        searchRow.addComponent(new EmptySpace(new TerminalSize(1, 1)));
+        searchRow.addComponent(queryBox);
+        searchRow.addComponent(new EmptySpace(new TerminalSize(1, 1)));
+        searchRow.addComponent(new Button("Sugerir", () -> {
+            String picked = TuiSupport.pickPatientWithSuggestions(
+                    gui, service, "Elegir Paciente", onToggleTheme, onTelemetry);
+            if (picked != null) {
+                modeBox.setSelectedIndex(0);
+                queryBox.setText(picked);
+                doSearch.run();
+            }
         }));
+        searchRow.addComponent(new EmptySpace(new TerminalSize(1, 1)));
+        searchRow.addComponent(new Button("Buscar", doSearch));
 
         resultsTable.setSelectAction(() -> {
             int row = resultsTable.getSelectedRow();
             if (row >= 0 && row < matches.size()) {
                 PacienteDto p = matches.get(row);
                 if (TuiSupport.showConfirm(gui, "Confirmar Eliminación",
-                        "¿Eliminar permanentemente el expediente de '" + p.nombre() + "'?")) {
+                        "¿Eliminar permanentemente el expediente de '" + p.nombreVisible() + "'?")) {
                     try {
-                        ServiceResult<DeletePatientResponse> res = service.deletePatient(p.nombre());
+                        ServiceResult<DeletePatientResponse> res = service.deletePatient(p.nombreVisible());
                         onTelemetry.accept(res);
                         TuiSupport.showInfo(gui, "Paciente Eliminado",
-                                "Eliminado: " + res.data().deletedPaciente().nombre()
+                                "Eliminado: " + res.data().deletedPaciente().nombreVisible()
                                         + "\nRestantes: " + res.data().totalPatients());
                         window.close();
                     } catch (ClientException ex) {

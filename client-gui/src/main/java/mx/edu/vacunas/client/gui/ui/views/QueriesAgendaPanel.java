@@ -2,8 +2,10 @@ package mx.edu.vacunas.client.gui.ui.views;
 
 import mx.edu.vacunas.client.core.VacunasClientService;
 import mx.edu.vacunas.client.gui.theme.ThemeManager;
+import mx.edu.vacunas.client.gui.ui.components.AutoSuggestSupport;
 import mx.edu.vacunas.client.gui.ui.components.GuiHelpers;
 import mx.edu.vacunas.client.gui.ui.components.RoundedCardPanel;
+import mx.edu.vacunas.client.gui.ui.components.SuggestionCatalog;
 import mx.edu.vacunas.client.gui.ui.components.ThreadTelemetryBar;
 import mx.edu.vacunas.common.parser.FechaParser;
 import mx.edu.vacunas.common.protocol.dto.*;
@@ -16,7 +18,7 @@ import java.awt.*;
 import java.time.LocalDate;
 
 /**
- * Sección 4: Consultas y Agenda (Mes actual, Vacuna en próximos 7 días, Intervalo de edades).
+ * Sección 4: Consultas y Agenda (Mes actual, Agenda flexible de vacunas próximas e Intervalo de edades).
  */
 public class QueriesAgendaPanel extends JPanel {
 
@@ -31,11 +33,13 @@ public class QueriesAgendaPanel extends JPanel {
     private final JLabel kpiDosesVal;
     private final DefaultTableModel monthTableModel;
 
-    // Tab 1: Próximos 7 Días por Vacuna
-    private final JTextField next7VaccineField = new JTextField("influenza", 18);
-    private final JTextField next7DateField;
-    private final JLabel next7SummaryLabel = new JLabel("Ingrese el nombre de vacuna y fecha de trabajo.");
-    private final DefaultTableModel next7TableModel;
+    // Tab 1: Agenda de Vacunas Próximas (Fecha / Paciente / Vacuna independientes o combinados)
+    private final JTextField agendaPatientField = new JTextField(18);
+    private final JTextField agendaVaccineField = new JTextField(15);
+    private final JComboBox<AgendaDateMode> agendaDateModeBox = new JComboBox<>(AgendaDateMode.values());
+    private final JTextField agendaDateField;
+    private final JLabel agendaSummaryLabel = new JLabel("Busca por fecha, por paciente o por vacuna (al menos uno).");
+    private final DefaultTableModel agendaTableModel;
 
     // Tab 2: Intervalo de Edades
     private final JTextField minAgeField = new JTextField("0", 4);
@@ -44,13 +48,17 @@ public class QueriesAgendaPanel extends JPanel {
     private final JLabel ageSummaryLabel = new JLabel("Ingrese edad mínima, máxima y fecha de referencia.");
     private final DefaultTableModel ageTableModel;
 
-    public QueriesAgendaPanel(VacunasClientService service, ThreadTelemetryBar telemetryBar, LocalDate initialDate) {
+    public QueriesAgendaPanel(
+            VacunasClientService service,
+            ThreadTelemetryBar telemetryBar,
+            SuggestionCatalog suggestionCatalog,
+            LocalDate initialDate) {
         this.service = service;
         this.telemetryBar = telemetryBar;
         String dateText = FechaParser.format(initialDate);
 
         this.monthDateField = new JTextField(dateText, 11);
-        this.next7DateField = new JTextField(dateText, 11);
+        this.agendaDateField = new JTextField(dateText, 11);
         this.ageDateField = new JTextField(dateText, 11);
 
         setLayout(new BorderLayout(16, 14));
@@ -61,7 +69,7 @@ public class QueriesAgendaPanel extends JPanel {
         titleStack.setOpaque(false);
         JLabel title = new JLabel("Consultas y Agenda Clínica");
         title.setFont(ThemeManager.uiBoldFont().deriveFont(18f));
-        JLabel subtitle = new JLabel("Consultas alfabéticas por mes actual, próximos 7 días e intervalo de edades");
+        JLabel subtitle = new JLabel("Aplicadas del mes, agenda flexible (fecha, paciente o vacuna) e intervalo de edades");
         subtitle.setFont(ThemeManager.uiFont().deriveFont(12.5f));
         titleStack.add(title);
         titleStack.add(subtitle);
@@ -77,8 +85,8 @@ public class QueriesAgendaPanel extends JPanel {
             @Override public boolean isCellEditable(int r, int c) { return false; }
         };
 
-        // --- TAB 1: Próximos 7 Días ---
-        next7TableModel = new DefaultTableModel(new String[]{"Paciente", "Edad", "Vacuna Programada", "Fecha Programada"}, 0) {
+        // --- TAB 1: Agenda de Vacunas Próximas ---
+        agendaTableModel = new DefaultTableModel(new String[]{"Paciente", "Edad", "Vacuna Programada", "Fecha Programada"}, 0) {
             @Override public boolean isCellEditable(int r, int c) { return false; }
         };
 
@@ -88,7 +96,7 @@ public class QueriesAgendaPanel extends JPanel {
         };
 
         tabs.addTab("Aplicadas del Mes", buildMonthlyTab(kpiRow));
-        tabs.addTab("Próximos 7 Días", buildNext7Tab());
+        tabs.addTab("Agenda de Vacunas Próximas", buildAgendaTab(suggestionCatalog));
         tabs.addTab("Intervalo de Edades", buildAgeRangeTab());
         add(tabs, BorderLayout.CENTER);
 
@@ -98,7 +106,7 @@ public class QueriesAgendaPanel extends JPanel {
             kpiMonthVal.setForeground(ThemeManager.color(p.sapphire()));
             kpiPatientsVal.setForeground(ThemeManager.color(p.teal()));
             kpiDosesVal.setForeground(ThemeManager.color(p.peach()));
-            next7SummaryLabel.setForeground(ThemeManager.color(p.peach()));
+            agendaSummaryLabel.setForeground(ThemeManager.color(p.peach()));
             ageSummaryLabel.setForeground(ThemeManager.color(p.sapphire()));
         };
         applyColors.run();
@@ -135,28 +143,59 @@ public class QueriesAgendaPanel extends JPanel {
         return panel;
     }
 
-    private JPanel buildNext7Tab() {
+    private JPanel buildAgendaTab(SuggestionCatalog suggestionCatalog) {
         JPanel panel = new JPanel(new BorderLayout(0, 12));
         panel.setOpaque(false);
         panel.setBorder(new EmptyBorder(10, 0, 0, 0));
 
-        RoundedCardPanel filter = new RoundedCardPanel(new FlowLayout(FlowLayout.LEFT, 10, 2));
-        next7DateField.setFont(ThemeManager.monoFont().deriveFont(13f));
-        JButton btn = GuiHelpers.createSecondaryAccentButton("Consultar Próximos 7 Días");
-        btn.addActionListener(e -> queryNext7Days());
-        next7SummaryLabel.setFont(ThemeManager.uiBoldFont());
+        RoundedCardPanel filterCard = new RoundedCardPanel(new GridLayout(2, 1, 0, 6));
+        agendaDateField.setFont(ThemeManager.monoFont().deriveFont(13f));
+        JButton searchBtn = GuiHelpers.createSecondaryAccentButton("Consultar Agenda");
+        JButton clearBtn = new JButton("Limpiar Filtros");
+        agendaSummaryLabel.setFont(ThemeManager.uiBoldFont());
 
-        filter.add(new JLabel("Vacuna:"));
-        filter.add(next7VaccineField);
-        filter.add(new JLabel("Fecha inicio (DD/MM/AAAA):"));
-        filter.add(next7DateField);
-        filter.add(btn);
-        filter.add(Box.createHorizontalStrut(8));
-        filter.add(next7SummaryLabel);
-        panel.add(filter, BorderLayout.NORTH);
+        AutoSuggestSupport.install(agendaPatientField, suggestionCatalog::patientNames, s -> queryNext7Days());
+        AutoSuggestSupport.install(agendaVaccineField, suggestionCatalog::vaccineNames, s -> queryNext7Days());
+        agendaPatientField.addActionListener(e -> queryNext7Days());
+        agendaVaccineField.addActionListener(e -> queryNext7Days());
+        agendaDateField.addActionListener(e -> queryNext7Days());
+
+        agendaDateModeBox.addActionListener(e -> {
+            AgendaDateMode mode = (AgendaDateMode) agendaDateModeBox.getSelectedItem();
+            agendaDateField.setEnabled(mode != AgendaDateMode.ANY_DATE);
+        });
+        searchBtn.addActionListener(e -> queryNext7Days());
+        clearBtn.addActionListener(e -> {
+            agendaPatientField.setText("");
+            agendaVaccineField.setText("");
+            agendaDateModeBox.setSelectedItem(AgendaDateMode.NEXT_7_DAYS);
+            agendaDateField.setEnabled(true);
+            queryNext7Days();
+        });
+
+        JPanel row1 = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 2));
+        row1.setOpaque(false);
+        row1.add(new JLabel("Paciente (opc.):"));
+        row1.add(agendaPatientField);
+        row1.add(new JLabel("Vacuna (opc.):"));
+        row1.add(agendaVaccineField);
+        row1.add(new JLabel("Fecha:"));
+        row1.add(agendaDateModeBox);
+        row1.add(agendaDateField);
+
+        JPanel row2 = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 2));
+        row2.setOpaque(false);
+        row2.add(searchBtn);
+        row2.add(clearBtn);
+        row2.add(Box.createHorizontalStrut(8));
+        row2.add(agendaSummaryLabel);
+
+        filterCard.add(row1);
+        filterCard.add(row2);
+        panel.add(filterCard, BorderLayout.NORTH);
 
         RoundedCardPanel tableCard = new RoundedCardPanel(new BorderLayout());
-        JTable tbl = GuiHelpers.createStyledTable(next7TableModel);
+        JTable tbl = GuiHelpers.createStyledTable(agendaTableModel);
         tbl.getColumnModel().getColumn(1).setMaxWidth(90);
         tbl.getColumnModel().getColumn(3).setMaxWidth(140);
         JScrollPane scroll = new JScrollPane(tbl);
@@ -204,7 +243,7 @@ public class QueriesAgendaPanel extends JPanel {
     public void setWorkDate(LocalDate date) {
         String formatted = FechaParser.format(date);
         monthDateField.setText(formatted);
-        next7DateField.setText(formatted);
+        agendaDateField.setText(formatted);
         ageDateField.setText(formatted);
     }
 
@@ -262,38 +301,61 @@ public class QueriesAgendaPanel extends JPanel {
         if (!service.isConnected()) {
             return;
         }
-        LocalDate date;
-        String vacName = next7VaccineField.getText();
+        String patientFilter = agendaPatientField.getText() == null ? "" : agendaPatientField.getText().trim();
+        String vacFilter = agendaVaccineField.getText() == null ? "" : agendaVaccineField.getText().trim();
+        AgendaDateMode mode = (AgendaDateMode) agendaDateModeBox.getSelectedItem();
+        if (mode == null) {
+            mode = AgendaDateMode.NEXT_7_DAYS;
+        }
+
+        String formattedDate = null;
         try {
-            if (vacName == null || vacName.isBlank()) {
-                throw new IllegalArgumentException("Ingresa el nombre de la vacuna");
+            if (mode != AgendaDateMode.ANY_DATE) {
+                formattedDate = FechaParser.format(FechaParser.parse(agendaDateField.getText()));
+            } else if (!agendaDateField.getText().isBlank() && FechaParser.isValid(agendaDateField.getText())) {
+                formattedDate = FechaParser.format(FechaParser.parse(agendaDateField.getText()));
             }
-            date = FechaParser.parse(next7DateField.getText());
+            if (patientFilter.isEmpty() && vacFilter.isEmpty() && mode == AgendaDateMode.ANY_DATE) {
+                throw new IllegalArgumentException(
+                        "Ingresa al menos una fecha, un nombre de paciente o un nombre de vacuna.");
+            }
         } catch (IllegalArgumentException ex) {
-            JOptionPane.showMessageDialog(this, ex.getMessage(), "Validación", JOptionPane.WARNING_MESSAGE);
+            JOptionPane.showMessageDialog(this, ex.getMessage(), "Agenda", JOptionPane.WARNING_MESSAGE);
             return;
         }
+
+        UpcomingNext7DaysRequest req = new UpcomingNext7DaysRequest(
+                patientFilter.isEmpty() ? null : patientFilter,
+                vacFilter.isEmpty() ? null : vacFilter,
+                formattedDate,
+                mode);
+
         GuiHelpers.runAsync(
                 this,
                 service,
                 telemetryBar,
-                "Consultando próximos 7 días...",
-                () -> service.upcomingVaccineNext7Days(vacName, date),
+                "Consultando agenda de vacunas próximas...",
+                () -> service.searchAgenda(req),
                 result -> {
                     UpcomingNext7DaysResponse data = result.data();
-                    next7TableModel.setRowCount(0);
+                    agendaTableModel.setRowCount(0);
                     for (MonthlyPatientEntryDto item : data.items()) {
                         for (VacunaDto v : item.vacunas()) {
-                            next7TableModel.addRow(new Object[]{
+                            agendaTableModel.addRow(new Object[]{
                                     item.nombre(), item.edad() + " años", v.nombre(), v.fecha()
                             });
                         }
                     }
-                    next7SummaryLabel.setText(String.format(
-                            "%d pacientes entre %s y %s",
-                            data.totalMatched(), data.fromDate(), data.toDate()));
+                    String rangeDesc = switch (data.dateMode()) {
+                        case ANY_DATE -> "todas las fechas";
+                        case EXACT_DATE -> "fecha " + data.fromDate();
+                        case NEXT_7_DAYS -> "del " + data.fromDate() + " al " + data.toDate();
+                    };
+                    agendaSummaryLabel.setText(String.format(
+                            "%d pacientes (%d dosis) · %s",
+                            data.totalMatched(), data.totalDoses(), rangeDesc));
                 },
-                "Agenda de 7 días cargada");
+                "Agenda cargada");
     }
 
     public void queryAgeRange() {
@@ -326,7 +388,7 @@ public class QueriesAgendaPanel extends JPanel {
                     for (PatientWithAgeDto item : data.items()) {
                         PacienteDto p = item.paciente();
                         ageTableModel.addRow(new Object[]{
-                                p.nombre(), item.edad() + " años", p.fechaNacimiento(), p.aplicadas().size(), p.proximas().size()
+                                p.nombreVisible(), item.edad() + " años", p.fechaNacimiento(), p.aplicadas().size(), p.proximas().size()
                         });
                     }
                     ageSummaryLabel.setText(data.totalMatched() + " pacientes entre " + data.minAge() + " y " + data.maxAge() + " años");

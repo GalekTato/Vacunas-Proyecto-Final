@@ -17,15 +17,15 @@ import static org.junit.jupiter.api.Assertions.*;
 class PacienteFileParserTest {
 
     private static Path resolveSeedFile() {
-        Path direct = Path.of("server/data/pacientes.txt");
-        if (Files.exists(direct)) {
-            return direct;
+        Path fromResources = Path.of("src/test/resources/pacientes-seed.txt");
+        if (Files.exists(fromResources)) {
+            return fromResources;
         }
-        Path fromModule = Path.of("../server/data/pacientes.txt");
-        if (Files.exists(fromModule)) {
-            return fromModule;
+        Path fromRootResources = Path.of("common/src/test/resources/pacientes-seed.txt");
+        if (Files.exists(fromRootResources)) {
+            return fromRootResources;
         }
-        throw new IllegalStateException("No se encontró server/data/pacientes.txt desde " + Path.of("").toAbsolutePath());
+        throw new IllegalStateException("No se encontró pacientes-seed.txt desde " + Path.of("").toAbsolutePath());
     }
 
     @Test

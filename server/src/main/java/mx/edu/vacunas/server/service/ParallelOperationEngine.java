@@ -4,6 +4,7 @@ import mx.edu.vacunas.common.model.Paciente;
 import mx.edu.vacunas.common.model.TipoVacuna;
 import mx.edu.vacunas.common.model.Vacuna;
 import mx.edu.vacunas.common.parser.FechaParser;
+import mx.edu.vacunas.common.parser.NombreFormato;
 import mx.edu.vacunas.common.parser.PacienteFileSerializer;
 import mx.edu.vacunas.common.protocol.dto.*;
 import mx.edu.vacunas.server.metrics.ServerMetrics;
@@ -86,9 +87,11 @@ public final class ParallelOperationEngine implements AutoCloseable {
         return CompletableFuture.supplyAsync(() -> new TaskOutcome<>(work.get(), currentThreadLabel()), lane);
     }
 
-    // 1. Directorio: Listado alfabético de solo nombres
+    // 1. Directorio: Listado alfabético de solo nombres limpios (sin comas)
     public EngineResult<PatientNamesResponse> listPatientNames() {
-        Comparator<String> nameComparator = String.CASE_INSENSITIVE_ORDER.thenComparing(Comparator.naturalOrder());
+        Comparator<String> nameComparator = Comparator.comparing(NombreFormato::normalizeForSearch)
+                .thenComparing(String.CASE_INSENSITIVE_ORDER)
+                .thenComparing(Comparator.naturalOrder());
         return repository.executeRead(snapshot -> {
             List<ChunkSlice> slices = buildSlices(snapshot.size());
             int baseLane = laneCursor.getAndAdd(slices.size());
@@ -99,7 +102,7 @@ public final class ParallelOperationEngine implements AutoCloseable {
                 futures.add(submitLeafTask(baseLane + idx, () -> {
                     List<String> names = new ArrayList<>(slice.endExclusive() - slice.startInclusive());
                     for (int i = slice.startInclusive(); i < slice.endExclusive(); i++) {
-                        names.add(snapshot.get(i).nombre());
+                        names.add(snapshot.get(i).nombreVisible());
                     }
                     names.sort(nameComparator);
                     return names;
@@ -148,13 +151,13 @@ public final class ParallelOperationEngine implements AutoCloseable {
         });
     }
 
-    // 3. Directorio: Consulta detallada de un paciente específico
+    // 3. Directorio: Consulta detallada de un paciente específico (insensible a comas y acentos)
     public EngineResult<PatientDetailResponse> getPatientDetail(String nombre, LocalDate workDate) {
         if (nombre == null || nombre.isBlank()) {
             throw new IllegalArgumentException("El nombre del paciente es obligatorio");
         }
         LocalDate refDate = workDate != null ? workDate : LocalDate.now();
-        String targetKey = nombre.trim().toLowerCase(Locale.ROOT);
+        String targetKey = NombreFormato.normalizeForSearch(nombre);
 
         return repository.executeRead(snapshot -> {
             List<ChunkSlice> slices = buildSlices(snapshot.size());
@@ -179,7 +182,8 @@ public final class ParallelOperationEngine implements AutoCloseable {
                     .map(TaskOutcome::result)
                     .filter(Objects::nonNull)
                     .findFirst()
-                    .orElseThrow(() -> new IllegalArgumentException("No se encontró el paciente: " + nombre.trim()));
+                    .orElseThrow(() -> new IllegalArgumentException(
+                            "No se encontró el paciente: " + NombreFormato.toDisplayName(nombre)));
 
             PatientDetailResponse resp = new PatientDetailResponse(
                     PacienteDto.fromModel(found),
@@ -217,7 +221,8 @@ public final class ParallelOperationEngine implements AutoCloseable {
 
             List<TaskOutcome<Boolean>> outcomes = awaitAll(futures);
             if (outcomes.stream().anyMatch(TaskOutcome::result)) {
-                throw new IllegalArgumentException("Ya existe un paciente registrado con el nombre: " + nuevo.nombre());
+                throw new IllegalArgumentException(
+                        "Ya existe un paciente registrado con el nombre: " + nuevo.nombreVisible());
             }
 
             workingList.add(nuevo);
@@ -234,9 +239,9 @@ public final class ParallelOperationEngine implements AutoCloseable {
         }
         PacienteFileSerializer.validatePatientName(request.newName());
         LocalDate newBirth = FechaParser.parse(request.newBirthDate());
-        String origKey = request.originalName().trim().toLowerCase(Locale.ROOT);
+        String origKey = NombreFormato.normalizeForSearch(request.originalName());
         String newNameTrimmed = request.newName().trim();
-        String newKey = newNameTrimmed.toLowerCase(Locale.ROOT);
+        String newKey = NombreFormato.normalizeForSearch(newNameTrimmed);
 
         return repository.executeWrite(workingList -> {
             List<ChunkSlice> slices = buildSlices(workingList.size());
@@ -273,10 +278,12 @@ public final class ParallelOperationEngine implements AutoCloseable {
             }
 
             if (targetIndex < 0) {
-                throw new IllegalArgumentException("No se encontró el paciente: " + request.originalName().trim());
+                throw new IllegalArgumentException(
+                        "No se encontró el paciente: " + NombreFormato.toDisplayName(request.originalName()));
             }
             if (collisionIndex >= 0 && collisionIndex != targetIndex) {
-                throw new IllegalArgumentException("Ya existe otro paciente con el nombre: " + newNameTrimmed);
+                throw new IllegalArgumentException(
+                        "Ya existe otro paciente con el nombre: " + NombreFormato.toDisplayName(newNameTrimmed));
             }
 
             Paciente current = workingList.get(targetIndex);
@@ -296,7 +303,7 @@ public final class ParallelOperationEngine implements AutoCloseable {
         if (nombre == null || nombre.isBlank()) {
             throw new IllegalArgumentException("El nombre del paciente a eliminar es obligatorio");
         }
-        String targetKey = nombre.trim().toLowerCase(Locale.ROOT);
+        String targetKey = NombreFormato.normalizeForSearch(nombre);
 
         return repository.executeWrite(workingList -> {
             List<ChunkSlice> slices = buildSlices(workingList.size());
@@ -316,7 +323,8 @@ public final class ParallelOperationEngine implements AutoCloseable {
                     .orElse(-1);
 
             if (targetIndex < 0) {
-                throw new IllegalArgumentException("No se encontró el paciente: " + nombre.trim());
+                throw new IllegalArgumentException(
+                        "No se encontró el paciente: " + NombreFormato.toDisplayName(nombre));
             }
 
             Paciente removed = workingList.remove(targetIndex);
@@ -348,7 +356,7 @@ public final class ParallelOperationEngine implements AutoCloseable {
         PacienteFileSerializer.validateVaccineName(request.nombreVacuna());
         LocalDate fecha = FechaParser.parse(request.fechaVacuna());
         Vacuna nuevaVacuna = new Vacuna(request.nombreVacuna().trim(), fecha);
-        String targetKey = request.nombrePaciente().trim().toLowerCase(Locale.ROOT);
+        String targetKey = NombreFormato.normalizeForSearch(request.nombrePaciente());
 
         return repository.executeWrite(workingList -> {
             List<ChunkSlice> slices = buildSlices(workingList.size());
@@ -368,7 +376,8 @@ public final class ParallelOperationEngine implements AutoCloseable {
                     .orElse(-1);
 
             if (targetIndex < 0) {
-                throw new IllegalArgumentException("No se encontró el paciente: " + request.nombrePaciente().trim());
+                throw new IllegalArgumentException(
+                        "No se encontró el paciente: " + NombreFormato.toDisplayName(request.nombrePaciente()));
             }
 
             Paciente current = workingList.get(targetIndex);
@@ -379,9 +388,9 @@ public final class ParallelOperationEngine implements AutoCloseable {
             if (tipo == TipoVacuna.APLICADA) {
                 aplicadas.add(nuevaVacuna);
                 if (request.removeMatchingUpcoming()) {
-                    String vacNeedle = nuevaVacuna.nombre().toLowerCase(Locale.ROOT);
+                    String vacNeedle = NombreFormato.normalizeForSearch(nuevaVacuna.nombre());
                     for (int i = 0; i < proximas.size(); i++) {
-                        if (proximas.get(i).nombre().toLowerCase(Locale.ROOT).equals(vacNeedle)) {
+                        if (NombreFormato.normalizeForSearch(proximas.get(i).nombre()).equals(vacNeedle)) {
                             proximas.remove(i);
                             removedFromUpcoming = true;
                             break;
@@ -420,7 +429,7 @@ public final class ParallelOperationEngine implements AutoCloseable {
         }
 
         final Vacuna finalEdited = editedVaccine;
-        String targetKey = request.nombrePaciente().trim().toLowerCase(Locale.ROOT);
+        String targetKey = NombreFormato.normalizeForSearch(request.nombrePaciente());
 
         return repository.executeWrite(workingList -> {
             List<ChunkSlice> slices = buildSlices(workingList.size());
@@ -440,7 +449,8 @@ public final class ParallelOperationEngine implements AutoCloseable {
                     .orElse(-1);
 
             if (targetIndex < 0) {
-                throw new IllegalArgumentException("No se encontró el paciente: " + request.nombrePaciente().trim());
+                throw new IllegalArgumentException(
+                        "No se encontró el paciente: " + NombreFormato.toDisplayName(request.nombrePaciente()));
             }
 
             Paciente current = workingList.get(targetIndex);
@@ -516,15 +526,50 @@ public final class ParallelOperationEngine implements AutoCloseable {
         });
     }
 
-    // 11. Consultas y Agenda: Pacientes con una vacuna próxima en los siguientes 7 días (orden alfabético)
+    // 11. Consultas y Agenda: Búsqueda flexible de vacunas próximas (por fecha, paciente o vacuna)
     public EngineResult<UpcomingNext7DaysResponse> upcomingVaccineNext7Days(String vaccineName, LocalDate workDate) {
-        if (vaccineName == null || vaccineName.isBlank()) {
-            throw new IllegalArgumentException("El nombre de la vacuna es obligatorio");
-        }
         Objects.requireNonNull(workDate, "La fecha de trabajo es obligatoria");
-        String trimmed = vaccineName.trim();
-        String needle = trimmed.toLowerCase(Locale.ROOT);
-        LocalDate endDate = workDate.plusDays(7);
+        return upcomingVaccineNext7Days(new UpcomingNext7DaysRequest(
+                null,
+                vaccineName,
+                FechaParser.format(workDate),
+                AgendaDateMode.NEXT_7_DAYS));
+    }
+
+    public EngineResult<UpcomingNext7DaysResponse> upcomingVaccineNext7Days(UpcomingNext7DaysRequest request) {
+        Objects.requireNonNull(request, "Los criterios de agenda son obligatorios");
+        String patientFilter = request.patientName() == null ? "" : request.patientName().trim();
+        String vaccineFilter = request.vaccineName() == null ? "" : request.vaccineName().trim();
+        AgendaDateMode dateMode = request.dateMode() != null ? request.dateMode() : AgendaDateMode.NEXT_7_DAYS;
+
+        boolean hasPatient = !patientFilter.isEmpty();
+        boolean hasVaccine = !vaccineFilter.isEmpty();
+        boolean hasDate = dateMode != AgendaDateMode.ANY_DATE;
+
+        if (!hasPatient && !hasVaccine && !hasDate) {
+            throw new IllegalArgumentException(
+                    "Ingrese al menos una fecha, un nombre de paciente o un nombre de vacuna");
+        }
+
+        LocalDate filterDate = null;
+        if (hasDate) {
+            filterDate = FechaParser.parse(request.workDate());
+        }
+        LocalDate ageRefDate;
+        if (filterDate != null) {
+            ageRefDate = filterDate;
+        } else if (request.workDate() != null && !request.workDate().isBlank()) {
+            ageRefDate = FechaParser.parse(request.workDate());
+        } else {
+            ageRefDate = LocalDate.now();
+        }
+
+        LocalDate endDate = (dateMode == AgendaDateMode.NEXT_7_DAYS && filterDate != null)
+                ? filterDate.plusDays(7)
+                : filterDate;
+        final LocalDate finalFilterDate = filterDate;
+        final LocalDate finalEndDate = endDate;
+        final String vacNeedle = NombreFormato.normalizeForSearch(vaccineFilter);
 
         return repository.executeRead(snapshot -> {
             List<ChunkSlice> slices = buildSlices(snapshot.size());
@@ -537,16 +582,27 @@ public final class ParallelOperationEngine implements AutoCloseable {
                     List<MonthlyCandidate> local = new ArrayList<>();
                     for (int i = slice.startInclusive(); i < slice.endExclusive(); i++) {
                         Paciente p = snapshot.get(i);
+                        if (hasPatient && !NombreFormato.matchesTokens(p.nombre(), patientFilter)) {
+                            continue;
+                        }
                         List<VacunaDto> matched = p.proximas().stream()
-                                .filter(v -> v.nombre().toLowerCase(Locale.ROOT).contains(needle)
-                                        && !v.fecha().isBefore(workDate)
-                                        && !v.fecha().isAfter(endDate))
+                                .filter(v -> (!hasVaccine
+                                        || NombreFormato.normalizeForSearch(v.nombre()).contains(vacNeedle))
+                                        && switch (dateMode) {
+                                            case ANY_DATE -> true;
+                                            case EXACT_DATE -> v.fecha().equals(finalFilterDate);
+                                            case NEXT_7_DAYS -> !v.fecha().isBefore(finalFilterDate)
+                                                    && !v.fecha().isAfter(finalEndDate);
+                                        })
                                 .map(VacunaDto::fromModel)
                                 .toList();
                         if (!matched.isEmpty()) {
                             local.add(new MonthlyCandidate(
                                     p,
-                                    new MonthlyPatientEntryDto(p.nombre(), p.calcularEdad(workDate), matched)));
+                                    new MonthlyPatientEntryDto(
+                                            p.nombreVisible(),
+                                            p.calcularEdad(ageRefDate),
+                                            matched)));
                         }
                     }
                     local.sort(Comparator.comparing(MonthlyCandidate::paciente, Paciente.ALPHABETICAL_COMPARATOR));
@@ -559,12 +615,16 @@ public final class ParallelOperationEngine implements AutoCloseable {
                     outcomes.stream().map(TaskOutcome::result).toList(),
                     Comparator.comparing(MonthlyCandidate::paciente, Paciente.ALPHABETICAL_COMPARATOR));
             List<MonthlyPatientEntryDto> items = merged.stream().map(MonthlyCandidate::entry).toList();
+            int totalDoses = items.stream().mapToInt(e -> e.vacunas().size()).sum();
 
             UpcomingNext7DaysResponse resp = new UpcomingNext7DaysResponse(
-                    trimmed,
-                    FechaParser.format(workDate),
-                    FechaParser.format(endDate),
+                    hasPatient ? NombreFormato.toDisplayName(patientFilter) : null,
+                    hasVaccine ? vaccineFilter : null,
+                    dateMode,
+                    finalFilterDate != null ? FechaParser.format(finalFilterDate) : null,
+                    finalEndDate != null ? FechaParser.format(finalEndDate) : null,
                     items.size(),
+                    totalDoses,
                     items);
             return new EngineResult<>(resp, collectDistinctThreads(outcomes), "READ", slices.size());
         });
@@ -595,7 +655,7 @@ public final class ParallelOperationEngine implements AutoCloseable {
                         if (!matched.isEmpty()) {
                             local.add(new MonthlyCandidate(
                                     p,
-                                    new MonthlyPatientEntryDto(p.nombre(), p.calcularEdad(workDate), matched)));
+                                    new MonthlyPatientEntryDto(p.nombreVisible(), p.calcularEdad(workDate), matched)));
                         }
                     }
                     local.sort(Comparator.comparing(MonthlyCandidate::paciente, Paciente.ALPHABETICAL_COMPARATOR));
@@ -637,7 +697,7 @@ public final class ParallelOperationEngine implements AutoCloseable {
                         if (!matched.isEmpty()) {
                             local.add(new MonthlyCandidate(
                                     p,
-                                    new MonthlyPatientEntryDto(p.nombre(), p.calcularEdad(workDate), matched)));
+                                    new MonthlyPatientEntryDto(p.nombreVisible(), p.calcularEdad(workDate), matched)));
                         }
                     }
                     local.sort(Comparator.comparing(MonthlyCandidate::paciente, Paciente.ALPHABETICAL_COMPARATOR));
@@ -671,7 +731,7 @@ public final class ParallelOperationEngine implements AutoCloseable {
         }
         Objects.requireNonNull(workDate, "La fecha de trabajo es obligatoria");
         String trimmed = vaccineName.trim();
-        String needle = trimmed.toLowerCase(Locale.ROOT);
+        String needle = NombreFormato.normalizeForSearch(trimmed);
         YearMonth nextMonth = YearMonth.from(workDate).plusMonths(1);
         int targetMonth = nextMonth.getMonthValue();
         int targetYear = nextMonth.getYear();
@@ -688,7 +748,7 @@ public final class ParallelOperationEngine implements AutoCloseable {
                     for (int i = slice.startInclusive(); i < slice.endExclusive(); i++) {
                         Paciente p = snapshot.get(i);
                         List<VacunaDto> matched = p.proximas().stream()
-                                .filter(v -> v.nombre().toLowerCase(Locale.ROOT).contains(needle)
+                                .filter(v -> NombreFormato.normalizeForSearch(v.nombre()).contains(needle)
                                         && v.fecha().getMonthValue() == targetMonth
                                         && v.fecha().getYear() == targetYear)
                                 .map(VacunaDto::fromModel)
@@ -696,7 +756,7 @@ public final class ParallelOperationEngine implements AutoCloseable {
                         if (!matched.isEmpty()) {
                             local.add(new MonthlyCandidate(
                                     p,
-                                    new MonthlyPatientEntryDto(p.nombre(), p.calcularEdad(workDate), matched)));
+                                    new MonthlyPatientEntryDto(p.nombreVisible(), p.calcularEdad(workDate), matched)));
                         }
                     }
                     local.sort(Comparator.comparing(MonthlyCandidate::paciente, Paciente.ALPHABETICAL_COMPARATOR));
@@ -722,14 +782,14 @@ public final class ParallelOperationEngine implements AutoCloseable {
         });
     }
 
-    // Soporte: Búsqueda por nombre, fecha de nacimiento, vacuna o todo
+    // Soporte: Búsqueda por nombre (sin comas ni acentos), fecha de nacimiento, vacuna o todo
     public EngineResult<SearchResponse> searchPatients(String rawQuery, SearchCriteria criteria) {
         if (rawQuery == null || rawQuery.isBlank()) {
             throw new IllegalArgumentException("El texto de búsqueda no puede estar vacío");
         }
         SearchCriteria effectiveCriteria = criteria != null ? criteria : SearchCriteria.ALL;
         String trimmed = rawQuery.trim();
-        String needle = trimmed.toLowerCase(Locale.ROOT);
+        String normNeedle = NombreFormato.normalizeForSearch(trimmed);
 
         return repository.executeRead(snapshot -> {
             List<ChunkSlice> slices = buildSlices(snapshot.size());
@@ -743,15 +803,12 @@ public final class ParallelOperationEngine implements AutoCloseable {
                     for (int i = slice.startInclusive(); i < slice.endExclusive(); i++) {
                         Paciente p = snapshot.get(i);
                         boolean matches = switch (effectiveCriteria) {
-                            case NAME -> p.claveOrden().contains(needle);
+                            case NAME -> NombreFormato.matchesTokens(p.nombre(), trimmed);
                             case BIRTH_DATE -> FechaParser.format(p.fechaNacimiento()).contains(trimmed);
-                            case VACCINE ->
-                                    p.aplicadas().stream().anyMatch(v -> v.nombre().toLowerCase(Locale.ROOT).contains(needle))
-                                            || p.proximas().stream().anyMatch(v -> v.nombre().toLowerCase(Locale.ROOT).contains(needle));
-                            case ALL -> p.claveOrden().contains(needle)
+                            case VACCINE -> matchesAnyVaccine(p, normNeedle);
+                            case ALL -> NombreFormato.matchesTokens(p.nombre(), trimmed)
                                     || FechaParser.format(p.fechaNacimiento()).contains(trimmed)
-                                    || p.aplicadas().stream().anyMatch(v -> v.nombre().toLowerCase(Locale.ROOT).contains(needle))
-                                    || p.proximas().stream().anyMatch(v -> v.nombre().toLowerCase(Locale.ROOT).contains(needle));
+                                    || matchesAnyVaccine(p, normNeedle);
                         };
                         if (matches) {
                             local.add(p);
@@ -774,6 +831,14 @@ public final class ParallelOperationEngine implements AutoCloseable {
                     "READ",
                     slices.size());
         });
+    }
+
+    private static boolean matchesAnyVaccine(Paciente p, String normNeedle) {
+        if (normNeedle.isEmpty()) {
+            return false;
+        }
+        return p.aplicadas().stream().anyMatch(v -> NombreFormato.normalizeForSearch(v.nombre()).contains(normNeedle))
+                || p.proximas().stream().anyMatch(v -> NombreFormato.normalizeForSearch(v.nombre()).contains(normNeedle));
     }
 
     // Salud del servidor (no modifica contadores)

@@ -7,6 +7,7 @@ import mx.edu.vacunas.client.core.VacunasClientService;
 import mx.edu.vacunas.client.gui.theme.ThemeManager;
 import mx.edu.vacunas.client.gui.ui.components.GuiHelpers;
 import mx.edu.vacunas.client.gui.ui.components.RoundedCardPanel;
+import mx.edu.vacunas.client.gui.ui.components.SuggestionCatalog;
 import mx.edu.vacunas.client.gui.ui.components.ThreadTelemetryBar;
 import mx.edu.vacunas.client.gui.ui.components.VectorIcons;
 import mx.edu.vacunas.client.gui.ui.views.*;
@@ -40,6 +41,7 @@ public class DashboardFrame extends JFrame {
     private static final String CARD_STATS = "STATS";
 
     private final VacunasClientService service;
+    private final SuggestionCatalog suggestionCatalog = new SuggestionCatalog();
     private final ThreadTelemetryBar telemetryBar = new ThreadTelemetryBar();
 
     private final JPanel headerPanel;
@@ -122,17 +124,20 @@ public class DashboardFrame extends JFrame {
         add(headerPanel, BorderLayout.NORTH);
 
         // Vistas de las 5 secciones naturales
-        patientPanel = new PatientManagementPanel(service, telemetryBar, config.workDate(), () -> {
+        patientPanel = new PatientManagementPanel(service, telemetryBar, suggestionCatalog, config.workDate(), () -> {
             directoryPanelRef().loadPage(1);
+            suggestionCatalog.refreshAsync(service);
             refreshServerStatusQuietly();
         });
-        vaccinePanel = new VaccineManagementPanel(service, telemetryBar, config.workDate(), () -> {
+        vaccinePanel = new VaccineManagementPanel(service, telemetryBar, suggestionCatalog, config.workDate(), () -> {
             directoryPanelRef().loadPage(1);
+            suggestionCatalog.refreshAsync(service);
             refreshServerStatusQuietly();
         });
         directoryPanel = new DirectoryPanel(
                 service,
                 telemetryBar,
+                suggestionCatalog,
                 config.workDate(),
                 p -> {
                     switchCard(CARD_PATIENTS);
@@ -146,8 +151,8 @@ public class DashboardFrame extends JFrame {
                     switchCard(CARD_PATIENTS);
                     patientPanel.openForDelete(p);
                 });
-        queriesPanel = new QueriesAgendaPanel(service, telemetryBar, config.workDate());
-        statsPanel = new StatisticsPanel(service, telemetryBar, config.workDate());
+        queriesPanel = new QueriesAgendaPanel(service, telemetryBar, suggestionCatalog, config.workDate());
+        statsPanel = new StatisticsPanel(service, telemetryBar, suggestionCatalog, config.workDate());
 
         contentPanel = new JPanel(cardLayout);
         contentPanel.add(directoryPanel, CARD_DIRECTORY);
@@ -288,6 +293,7 @@ public class DashboardFrame extends JFrame {
                     telemetryBar.updateFromResult(pingRes, "Conectado al servidor central");
                     connectBtn.setText("Reconectar");
                     updateServerHealth(pingRes);
+                    suggestionCatalog.refreshAsync(service);
                     switchCard(activeCard);
                 } catch (Exception ex) {
                     Throwable cause = ex.getCause() != null ? ex.getCause() : ex;

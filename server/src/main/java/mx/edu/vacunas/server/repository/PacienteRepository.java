@@ -18,14 +18,18 @@ import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 import java.util.function.Function;
 
 /**
- * Repositorio centralizado protegido por un único ReentrantReadWriteLock justo (fair=true)
- * que sincroniza tanto la lista en memoria como la persistencia atómica en pacientes.txt.
+ * Repositorio centralizado protegido por un único ReentrantReadWriteLock justo (fair=true):
+ * mantiene en RAM un arreglo inmutable indexado (ArrayList -> ChunkSlice O(1)) junto con una
+ * tabla hash normalizada O(1) para localizar claves sin comas ni acentos, sincronizando cada
+ * escritura de forma atómica hacia pacientes.txt (.tmp + FileChannel.force + ATOMIC_MOVE).
  */
 public final class PacienteRepository {
 
@@ -34,6 +38,7 @@ public final class PacienteRepository {
     private final Path dataFile;
     private final ReentrantReadWriteLock rwLock = new ReentrantReadWriteLock(true);
     private List<Paciente> pacientes;
+    private Map<String, Integer> normalizedIndex;
 
     public PacienteRepository(Path dataFile) throws IOException {
         this.dataFile = Objects.requireNonNull(dataFile, "La ruta del archivo de datos es obligatoria");
@@ -41,7 +46,8 @@ public final class PacienteRepository {
         for (String warning : initial.warnings()) {
             LOG.warn("Carga inicial {}: {}", dataFile, warning);
         }
-        this.pacientes = new ArrayList<>(initial.pacientes());
+        this.pacientes = Collections.unmodifiableList(new ArrayList<>(initial.pacientes()));
+        this.normalizedIndex = buildNormalizedIndex(this.pacientes);
         LOG.info("Cargados {} pacientes válidos desde {}", this.pacientes.size(), dataFile.toAbsolutePath());
     }
 
@@ -49,11 +55,24 @@ public final class PacienteRepository {
         return dataFile;
     }
 
+    public int findIndexByNormalizedKey(String normalizedKey) {
+        if (normalizedKey == null || normalizedKey.isEmpty()) {
+            return -1;
+        }
+        rwLock.readLock().lock();
+        try {
+            Integer idx = normalizedIndex.get(normalizedKey);
+            return idx != null ? idx : -1;
+        } finally {
+            rwLock.readLock().unlock();
+        }
+    }
+
     public <T> T executeRead(Function<List<Paciente>, T> reader) {
         Objects.requireNonNull(reader);
         rwLock.readLock().lock();
         try {
-            return reader.apply(Collections.unmodifiableList(pacientes));
+            return reader.apply(pacientes);
         } finally {
             rwLock.readLock().unlock();
         }
@@ -66,13 +85,22 @@ public final class PacienteRepository {
             List<Paciente> workingCopy = new ArrayList<>(pacientes);
             T result = mutator.apply(workingCopy);
             persistAtomically(workingCopy);
-            this.pacientes = workingCopy;
+            this.pacientes = Collections.unmodifiableList(workingCopy);
+            this.normalizedIndex = buildNormalizedIndex(this.pacientes);
             return result;
         } catch (IOException ex) {
             throw new IllegalStateException("No se pudo persistir el archivo de pacientes: " + ex.getMessage(), ex);
         } finally {
             rwLock.writeLock().unlock();
         }
+    }
+
+    private static Map<String, Integer> buildNormalizedIndex(List<Paciente> list) {
+        Map<String, Integer> index = new HashMap<>(Math.max(16, list.size() * 2));
+        for (int i = 0; i < list.size(); i++) {
+            index.putIfAbsent(list.get(i).claveOrden(), i);
+        }
+        return Collections.unmodifiableMap(index);
     }
 
     private void persistAtomically(List<Paciente> snapshot) throws IOException {

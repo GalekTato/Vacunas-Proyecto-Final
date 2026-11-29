@@ -1,10 +1,11 @@
 package mx.edu.vacunas.common.model;
 
+import mx.edu.vacunas.common.parser.NombreFormato;
+
 import java.time.LocalDate;
 import java.time.Period;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Locale;
 import java.util.Objects;
 
 /**
@@ -17,7 +18,9 @@ public record Paciente(
         List<Vacuna> proximas) {
 
     public static final Comparator<Paciente> ALPHABETICAL_COMPARATOR =
-            Comparator.comparing(Paciente::claveOrden).thenComparing(Paciente::nombre);
+            Comparator.comparing(Paciente::claveOrden)
+                    .thenComparing(Paciente::nombreVisible)
+                    .thenComparing(Paciente::nombre);
 
     public Paciente {
         if (nombre == null || nombre.isBlank()) {
@@ -31,8 +34,12 @@ public record Paciente(
         proximas = List.copyOf(proximas);
     }
 
+    public String nombreVisible() {
+        return NombreFormato.toDisplayName(nombre);
+    }
+
     public String claveOrden() {
-        return nombre.toLowerCase(Locale.ROOT);
+        return NombreFormato.normalizeForSearch(nombre);
     }
 
     /**

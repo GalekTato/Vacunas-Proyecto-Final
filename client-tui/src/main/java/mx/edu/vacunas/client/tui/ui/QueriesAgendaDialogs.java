@@ -14,7 +14,7 @@ import java.util.List;
 import java.util.function.Consumer;
 
 /**
- * Sección 4 TUI: Consultas y Agenda (Mes actual, Próximos 7 días, Intervalo de edades).
+ * Sección 4 TUI: Consultas y Agenda (Mes actual, Agenda flexible de próximas, Intervalo de edades).
  */
 public final class QueriesAgendaDialogs {
 
@@ -34,7 +34,7 @@ public final class QueriesAgendaDialogs {
         Panel panel = new Panel(new LinearLayout(Direction.VERTICAL));
         panel.addComponent(new Button("1. Pacientes con vacunas aplicadas en el mes actual",
                 () -> showAppliedCurrentMonth(gui, service, workDate, onToggleTheme, onTelemetry)));
-        panel.addComponent(new Button("2. Pacientes con vacuna programada en próximos 7 días",
+        panel.addComponent(new Button("2. Agenda de vacunas próximas (por fecha, paciente o vacuna)",
                 () -> showUpcomingNext7Days(gui, service, workDate, onToggleTheme, onTelemetry)));
         panel.addComponent(new Button("3. Buscar pacientes por intervalo de edades",
                 () -> showAgeRange(gui, service, workDate, onToggleTheme, onTelemetry)));
@@ -115,21 +115,52 @@ public final class QueriesAgendaDialogs {
             Runnable onToggleTheme,
             Consumer<ServiceResult<?>> onTelemetry) {
 
-        BasicWindow window = new BasicWindow("Vacuna Programada en Próximos 7 Días");
+        BasicWindow window = new BasicWindow("Agenda de Vacunas Próximas");
         window.setHints(List.of(Window.Hint.CENTERED));
 
         Panel root = new Panel(new LinearLayout(Direction.VERTICAL));
-        Panel filterRow = new Panel(new LinearLayout(Direction.HORIZONTAL));
-        TextBox vaccineBox = new TextBox(new TerminalSize(18, 1), "influenza");
+        Panel formRow = new Panel(new GridLayout(4));
+        TextBox patientBox = new TextBox(new TerminalSize(22, 1));
+        TextBox vaccineBox = new TextBox(new TerminalSize(18, 1));
+        ComboBox<AgendaDateMode> modeBox = new ComboBox<>(AgendaDateMode.values());
         TextBox dateBox = new TextBox(new TerminalSize(14, 1), FechaParser.format(initialWorkDate));
         Label summaryLabel = new Label(" ");
         Table<String> table = new Table<>("Paciente", "Edad", "Vacuna", "Fecha Programada");
-        table.setPreferredSize(new TerminalSize(76, 10));
+        table.setPreferredSize(new TerminalSize(76, 9));
+
+        formRow.addComponent(new Label("Paciente (opc.):"));
+        formRow.addComponent(patientBox);
+        formRow.addComponent(new Label("Vacuna (opc.):"));
+        formRow.addComponent(vaccineBox);
+        formRow.addComponent(new Label("Modo fecha:"));
+        formRow.addComponent(modeBox);
+        formRow.addComponent(new Label("Fecha:"));
+        formRow.addComponent(dateBox);
 
         Runnable runQuery = () -> {
             try {
-                LocalDate date = FechaParser.parse(dateBox.getText());
-                ServiceResult<UpcomingNext7DaysResponse> res = service.upcomingVaccineNext7Days(vaccineBox.getText(), date);
+                String patient = patientBox.getText() == null ? "" : patientBox.getText().trim();
+                String vaccine = vaccineBox.getText() == null ? "" : vaccineBox.getText().trim();
+                AgendaDateMode mode = modeBox.getSelectedItem();
+                if (mode == null) {
+                    mode = AgendaDateMode.NEXT_7_DAYS;
+                }
+                String formattedDate = null;
+                if (mode != AgendaDateMode.ANY_DATE) {
+                    formattedDate = FechaParser.format(FechaParser.parse(dateBox.getText()));
+                } else if (!dateBox.getText().isBlank() && FechaParser.isValid(dateBox.getText())) {
+                    formattedDate = FechaParser.format(FechaParser.parse(dateBox.getText()));
+                }
+                if (patient.isEmpty() && vaccine.isEmpty() && mode == AgendaDateMode.ANY_DATE) {
+                    throw new IllegalArgumentException(
+                            "Ingresa al menos una fecha, un paciente o una vacuna.");
+                }
+
+                ServiceResult<UpcomingNext7DaysResponse> res = service.searchAgenda(new UpcomingNext7DaysRequest(
+                        patient.isEmpty() ? null : patient,
+                        vaccine.isEmpty() ? null : vaccine,
+                        formattedDate,
+                        mode));
                 onTelemetry.accept(res);
                 UpcomingNext7DaysResponse data = res.data();
 
@@ -139,24 +170,44 @@ public final class QueriesAgendaDialogs {
                         table.getTableModel().addRow(item.nombre(), item.edad() + " años", vac.nombre(), vac.fecha());
                     }
                 }
+                String rangeDesc = switch (data.dateMode()) {
+                    case ANY_DATE -> "todas las fechas";
+                    case EXACT_DATE -> "fecha " + data.fromDate();
+                    case NEXT_7_DAYS -> data.fromDate() + " .. " + data.toDate();
+                };
                 summaryLabel.setText(String.format(
-                        "Vacuna '%s' entre %s y %s -> %d pacientes",
-                        data.vaccineName(), data.fromDate(), data.toDate(), data.totalMatched()));
+                        "%d pacientes (%d dosis) | %s",
+                        data.totalMatched(), data.totalDoses(), rangeDesc));
             } catch (IllegalArgumentException | ClientException ex) {
-                TuiSupport.showError(gui, "Error", ex.getMessage());
+                TuiSupport.showError(gui, "Error en Agenda", ex.getMessage());
             }
         };
 
-        filterRow.addComponent(new Label("Vacuna: "));
-        filterRow.addComponent(vaccineBox);
-        filterRow.addComponent(new Label(" Desde: "));
-        filterRow.addComponent(dateBox);
-        filterRow.addComponent(new EmptySpace(new TerminalSize(1, 1)));
-        filterRow.addComponent(new Button("Consultar", runQuery));
-        filterRow.addComponent(new EmptySpace(new TerminalSize(1, 1)));
-        filterRow.addComponent(new Button("Cerrar [Esc]", window::close));
+        Panel actionRow = TuiSupport.spacedHorizontalButtons(
+                new Button("Sugerir Pac.", () -> {
+                    String picked = TuiSupport.pickPatientWithSuggestions(
+                            gui, service, "Elegir Paciente", onToggleTheme, onTelemetry);
+                    if (picked != null) {
+                        patientBox.setText(picked);
+                    }
+                }),
+                new Button("Sugerir Vac.", () -> {
+                    String picked = TuiSupport.pickVaccineWithSuggestions(gui, "Elegir Vacuna", onToggleTheme);
+                    if (picked != null) {
+                        vaccineBox.setText(picked);
+                    }
+                }),
+                new Button("Consultar", runQuery),
+                new Button("Limpiar", () -> {
+                    patientBox.setText("");
+                    vaccineBox.setText("");
+                    modeBox.setSelectedIndex(0);
+                    runQuery.run();
+                }),
+                new Button("Cerrar [Esc]", window::close));
 
-        root.addComponent(filterRow);
+        root.addComponent(formRow);
+        root.addComponent(actionRow);
         root.addComponent(summaryLabel);
         root.addComponent(new Separator(Direction.HORIZONTAL));
         root.addComponent(table);
@@ -199,7 +250,7 @@ public final class QueriesAgendaDialogs {
                 for (PatientWithAgeDto item : data.items()) {
                     PacienteDto p = item.paciente();
                     table.getTableModel().addRow(
-                            p.nombre(),
+                            p.nombreVisible(),
                             item.edad() + " años",
                             p.fechaNacimiento(),
                             String.valueOf(p.aplicadas().size()),

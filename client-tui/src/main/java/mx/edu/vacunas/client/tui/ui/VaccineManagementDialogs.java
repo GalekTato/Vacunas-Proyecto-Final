@@ -65,7 +65,7 @@ public final class VaccineManagementDialogs {
         CheckBox removeCheck = new CheckBox("Si existe en próximas, retirarla automáticamente");
         removeCheck.setChecked(true);
 
-        form.addComponent(new Label("Nombre exacto del paciente:"));
+        form.addComponent(new Label("Paciente (sin comas ni acentos):"));
         form.addComponent(pacienteBox);
         form.addComponent(new Label("Nombre de la vacuna:"));
         form.addComponent(vacunaBox);
@@ -75,6 +75,20 @@ public final class VaccineManagementDialogs {
             form.addComponent(new Label("Actualizar próximas:"));
             form.addComponent(removeCheck);
         }
+
+        Button suggestPacBtn = new Button("Sugerir Paciente", () -> {
+            String picked = TuiSupport.pickPatientWithSuggestions(
+                    gui, service, "Elegir Paciente", onToggleTheme, onTelemetry);
+            if (picked != null) {
+                pacienteBox.setText(picked);
+            }
+        });
+        Button suggestVacBtn = new Button("Sugerir Vacuna", () -> {
+            String picked = TuiSupport.pickVaccineWithSuggestions(gui, "Elegir Vacuna", onToggleTheme);
+            if (picked != null) {
+                vacunaBox.setText(picked);
+            }
+        });
 
         Button saveBtn = new Button("Guardar", () -> {
             try {
@@ -89,7 +103,7 @@ public final class VaccineManagementDialogs {
                         : service.addUpcomingVaccine(req);
                 onTelemetry.accept(res);
                 TuiSupport.showInfo(gui, "Vacuna Guardada",
-                        "Expediente actualizado: " + res.data().paciente().nombre()
+                        "Expediente actualizado: " + res.data().paciente().nombreVisible()
                                 + (res.data().removedFromUpcoming() ? "\n(Se retiró de vacunas próximas)" : ""));
                 window.close();
             } catch (IllegalArgumentException | ClientException ex) {
@@ -100,7 +114,7 @@ public final class VaccineManagementDialogs {
         Panel root = new Panel(new LinearLayout(Direction.VERTICAL));
         root.addComponent(form);
         root.addComponent(new EmptySpace(new TerminalSize(1, 1)));
-        root.addComponent(TuiSupport.spacedHorizontalButtons(saveBtn, new Button("Cancelar [Esc]", window::close)));
+        root.addComponent(TuiSupport.spacedHorizontalButtons(suggestPacBtn, suggestVacBtn, saveBtn, new Button("Cancelar [Esc]", window::close)));
         window.setComponent(root);
         TuiSupport.attachGlobalHotkeys(window, onToggleTheme, window::close);
         gui.addWindowAndWait(window);
@@ -162,6 +176,15 @@ public final class VaccineManagementDialogs {
         Panel top = new Panel(new LinearLayout(Direction.HORIZONTAL));
         top.addComponent(new Label("Paciente: "));
         top.addComponent(patientBox);
+        top.addComponent(new EmptySpace(new TerminalSize(1, 1)));
+        top.addComponent(new Button("Sugerir", () -> {
+            String picked = TuiSupport.pickPatientWithSuggestions(
+                    gui, service, "Elegir Paciente", onToggleTheme, onTelemetry);
+            if (picked != null) {
+                patientBox.setText(picked);
+                loadPatient.run();
+            }
+        }));
         top.addComponent(new EmptySpace(new TerminalSize(1, 1)));
         top.addComponent(new Button("Cargar", loadPatient));
 

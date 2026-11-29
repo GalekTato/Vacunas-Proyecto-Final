@@ -97,9 +97,18 @@ public final class VacunasClientService implements AutoCloseable {
 
     public ServiceResult<UpcomingNext7DaysResponse> upcomingVaccineNext7Days(String vaccineName, LocalDate workDate) {
         Objects.requireNonNull(workDate, "La fecha de trabajo es obligatoria");
+        return searchAgenda(new UpcomingNext7DaysRequest(
+                null,
+                vaccineName,
+                FechaParser.format(workDate),
+                AgendaDateMode.NEXT_7_DAYS));
+    }
+
+    public ServiceResult<UpcomingNext7DaysResponse> searchAgenda(UpcomingNext7DaysRequest request) {
+        Objects.requireNonNull(request, "Los criterios de agenda son obligatorios");
         return execute(
                 OperationType.UPCOMING_VACCINE_NEXT_7_DAYS,
-                new UpcomingNext7DaysRequest(vaccineName, FechaParser.format(workDate)),
+                request,
                 UpcomingNext7DaysResponse.class);
     }
 

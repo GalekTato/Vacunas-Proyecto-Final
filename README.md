@@ -56,7 +56,9 @@ flowchart LR
 ### Características Técnicas Clave
 - **Hilo exclusivo por cliente:** Cada `Socket` aceptado recibe su propio hilo de plataforma (`client-handler-<id>`), limitado por un `Semaphore(maxClients, true)` justo y protegido contra conexiones inactivas (`SO_TIMEOUT` y `SO_KEEPALIVE`).
 - **Procesamiento interno paralelo (≥ 2 hilos por operación):** `ParallelOperationEngine` divide los datos en `K >= 2` particiones despachadas en carriles independientes (`worker-pool-1..N`) con tareas hoja (sin dependencias entre trabajadores para evitar deadlocks) y consolidación determinística mediante *k-way merge*.
-- **Sincronización estricta y persistencia segura:** Un único `ReentrantReadWriteLock(true)` protege tanto la colección en memoria (compuesta por `record` inmutables `Paciente` y `Vacuna`) como la escritura atómica en disco (`.tmp` + `FileChannel.force(true)` + `ATOMIC_MOVE`). Las modificaciones conservan la posición original del registro en `pacientes.txt` y las altas nuevas se agregan al final.
+- **Sincronización estricta y persistencia segura:** Un único `ReentrantReadWriteLock(true)` protege la colección en memoria (`ArrayList` inmutable + índice hash normalizado $O(1)$ en `PacienteRepository`) y la escritura atómica en disco (`.tmp` + `FileChannel.force(true)` + `ATOMIC_MOVE`). Las modificaciones conservan la posición original del registro en `pacientes.txt` y las altas nuevas se agregan al final.
+- **Formato natural de nombres y autocompletado:** `NombreFormato` mantiene las comas canónicas en almacenamiento (`Gael, Razo, Montanez`), mientras GUI (`SuggestionCatalog` + `AutoSuggestSupport`) y TUI (`TuiSupport.pickWithSuggestions`) muestran nombres limpios sin comas (`Gael Razo Montanez`), capturan en 3 campos separados y sugieren pacientes/vacunas ignorando comas, acentos y orden de palabras.
+- **Agenda clínica flexible:** La consulta de vacunas próximas (`AgendaDateMode`) permite filtrar de forma independiente o combinada por fecha (`Próximos 7 días`, `Fecha exacta` o `Cualquier fecha`), paciente y/o vacuna.
 - **Retorno ordenado y trazabilidad:** Protocolo NDJSON sobre TCP con `requestId`, `sequence` FIFO y metadatos de ejecución (`clientHandlerThread`, `workerThreads`, `lockMode`, latencia en ms).
 - **Doble interfaz moderna con Catppuccin:**
   - **GUI (`client-gui`):** Swing + FlatLaf 3.8 con bordes redondeados, iconografía vectorial en `Graphics2D`, tabla paginada, chips diferenciados y barra inferior de telemetría.
@@ -69,20 +71,20 @@ flowchart LR
 
 | Módulo | Responsabilidad |
 |---|---|
-| `common` | Entidades inmutables (`Paciente`, `Vacuna`), validación estricta de fechas (`dd/MM/uuuu` con años bisiestos), parser/serializador de `pacientes.txt`, protocolo NDJSON y paleta Catppuccin. |
-| `server` | Servidor TCP centralizado (`VacunasServer`, `ClientHandler`), repositorio sincronizado (`PacienteRepository`), motor paralelo (`ParallelOperationEngine`) y métricas (`ServerMetrics`). |
+| `common` | Entidades inmutables (`Paciente`, `Vacuna`), validación estricta de fechas (`dd/MM/uuuu` con años bisiestos), formato almacén-interfaz (`NombreFormato`), parser/serializador de `pacientes.txt`, protocolo NDJSON (`AgendaDateMode`) y paleta Catppuccin. |
+| `server` | Servidor TCP centralizado (`VacunasServer`, `ClientHandler`), repositorio sincronizado con índice hash $O(1)$ (`PacienteRepository`), motor paralelo (`ParallelOperationEngine`) y métricas (`ServerMetrics`). |
 | `client-core` | Capa de red desacoplada (`VacunasTcpClient`, `VacunasClientService`, `ClientConfig`) reutilizada por GUI y TUI. |
-| `client-gui` | Interfaz gráfica de escritorio (Swing + FlatLaf + transición animada Mocha/Latte). |
-| `client-tui` | Interfaz de terminal ligera (Lanterna True-Color + cambio dinámico con `F2`). |
+| `client-gui` | Interfaz gráfica de escritorio (Swing + FlatLaf + sugerencias en vivo + transición animada Mocha/Latte). |
+| `client-tui` | Interfaz de terminal ligera (Lanterna True-Color + selector interactivo de sugerencias + cambio dinámico con `F2`). |
 
 ### Las 14 Funcionalidades Clínicas (Organizadas en 5 Secciones)
 
 1. **Directorio de Pacientes**
    - Listado alfabético de solo nombres.
    - Listado alfabético con toda la información del paciente, paginado de 5 en 5.
-   - Consulta detallada de un paciente específico.
+   - Consulta detallada de un paciente específico (con sugerencias en vivo).
 2. **Gestión de Pacientes** *(WriteLock)*
-   - Registrar nuevo paciente (agregado al final de `pacientes.txt`).
+   - Registrar nuevo paciente en 3 campos separados (*Nombre(s)*, *Primer Apellido*, *Segundo Apellido*), agregado al final de `pacientes.txt`.
    - Modificar nombre o fecha de nacimiento buscando por nombre o por fecha de nacimiento.
    - Eliminar información de un paciente.
 3. **Gestión de Vacunas** *(WriteLock)*
@@ -91,7 +93,7 @@ flowchart LR
    - Modificar o eliminar una vacuna buscando por nombre de paciente.
 4. **Consultas y Agenda**
    - Buscar pacientes por intervalo de edades según la fecha de trabajo.
-   - Pacientes (en orden alfabético) con vacuna programada en los próximos 7 días.
+   - Agenda flexible de vacunas próximas por fecha (`Próximos 7 días`, `Fecha exacta`, `Cualquier fecha`), paciente y/o vacuna.
    - Pacientes (en orden alfabético) que recibieron vacunas en el mes actual (nombre, edad, vacunas y fecha).
 5. **Estadísticas**
    - Total de vacunas aplicadas en la última semana respecto a la fecha de trabajo.
@@ -101,9 +103,9 @@ flowchart LR
 
 ## Requisitos Previos
 
-- **Java Development Kit (JDK):** **21 o superior** (compilado con `maven.compiler.release = 21`; probado en OpenJDK 21–27).
+- **Java Development Kit (JDK):** **25 (LTS, recomendado) o superior** (compilado con `maven.compiler.release = 21`; probado en OpenJDK 25–27). **Nota importante:** se recomienda evitar JDK 21, ya que dependencias recientes usadas en las pruebas y empaquetado (como JUnit 6.1.3) generan errores de compatibilidad/versión de clase sobre JDK 21.
 - **Apache Maven:** **3.9 o superior**.
-- *(Opcional)* **Docker y Docker Compose** para simular múltiples clientes aislados en red bridge.
+- *(Opcional)* **Docker y Docker Compose** para simular múltiples clientes aislados en red bridge (imágenes `eclipse-temurin:25-jre`).
 
 Verifica tus herramientas antes de compilar:
 
@@ -186,6 +188,7 @@ chmod +x scripts/run-server.sh scripts/run-client.sh
    ./scripts/run-client.sh --gui --host 192.168.1.50 --port 5050 --theme mocha --name Cliente-LAN
    ./scripts/run-client.sh --tui --host 192.168.1.50 --port 5050 --theme latte --name Terminal-LAN
    ```
+   > **Tip Wi-Fi en Linux:** Si ocurren *timeouts* TCP intermitentes entre laptops en Wi-Fi, desactiva temporalmente el ahorro de energía inalámbrico (`sudo iw dev <interfaz> set power_save off`) y evita redes con *AP Isolation* (usa un Hotspot directo entre los equipos si es necesario).
 
 ---
 

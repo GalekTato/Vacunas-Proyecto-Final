@@ -21,15 +21,15 @@ import static org.junit.jupiter.api.Assertions.*;
 class ConcurrencyIntegrationTest {
 
     private static Path resolveSeedFile() {
-        Path direct = Path.of("server/data/pacientes.txt");
+        Path direct = Path.of("src/test/resources/pacientes-seed.txt");
         if (Files.exists(direct)) {
             return direct;
         }
-        Path fromModule = Path.of("../server/data/pacientes.txt");
-        if (Files.exists(fromModule)) {
-            return fromModule;
+        Path fromRoot = Path.of("server/src/test/resources/pacientes-seed.txt");
+        if (Files.exists(fromRoot)) {
+            return fromRoot;
         }
-        throw new IllegalStateException("No se encontró server/data/pacientes.txt");
+        throw new IllegalStateException("No se encontró pacientes-seed.txt");
     }
 
     @Test
@@ -148,6 +148,24 @@ class ConcurrencyIntegrationTest {
                 ResponseEnvelope dupResp = ProtocolCodec.decode(reader.readLine(), ResponseEnvelope.class);
                 assertFalse(dupResp.isOk());
                 assertEquals("BAD_REQUEST", dupResp.errorCode());
+
+                // Agenda TCP solo por paciente sin comas ni acentos y ANY_DATE
+                RequestEnvelope agendaReq = new RequestEnvelope(
+                        "utf8-3",
+                        3L,
+                        OperationType.UPCOMING_VACCINE_NEXT_7_DAYS,
+                        "UTF8Client",
+                        ProtocolCodec.toJsonNode(new UpcomingNext7DaysRequest(
+                                "Gael Razo Montañez", null, null, AgendaDateMode.ANY_DATE))
+                );
+                writer.write(ProtocolCodec.encode(agendaReq) + "\n");
+                writer.flush();
+                ResponseEnvelope agendaResp = ProtocolCodec.decode(reader.readLine(), ResponseEnvelope.class);
+                assertTrue(agendaResp.isOk(), agendaResp.errorMessage());
+                UpcomingNext7DaysResponse agendaData = ProtocolCodec.fromJsonNode(
+                        agendaResp.data(), UpcomingNext7DaysResponse.class);
+                assertEquals(1, agendaData.totalMatched());
+                assertEquals("Gael Razo Montanez", agendaData.items().getFirst().nombre());
             }
 
             assertEquals(20, PacienteFileParser.parseFile(dataFile).pacientes().size());

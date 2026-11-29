@@ -6,16 +6,30 @@ import com.googlecode.lanterna.gui2.dialogs.MessageDialog;
 import com.googlecode.lanterna.gui2.dialogs.MessageDialogButton;
 import com.googlecode.lanterna.input.KeyStroke;
 import com.googlecode.lanterna.input.KeyType;
+import mx.edu.vacunas.client.core.ClientException;
+import mx.edu.vacunas.client.core.ServiceResult;
+import mx.edu.vacunas.client.core.VacunasClientService;
+import mx.edu.vacunas.common.parser.NombreFormato;
 import mx.edu.vacunas.common.protocol.ExecutionMetadata;
 import mx.edu.vacunas.common.protocol.dto.PacienteDto;
+import mx.edu.vacunas.common.protocol.dto.PatientNamesResponse;
 import mx.edu.vacunas.common.protocol.dto.VacunaDto;
 
+import java.util.Comparator;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Consumer;
 
 /**
- * Utilidades visuales ASCII limpias, atajos de teclado y diálogos comunes para Lanterna TUI.
+ * Utilidades visuales ASCII limpias, atajos de teclado, sugerencias en vivo y diálogos para Lanterna TUI.
  */
 public final class TuiSupport {
+
+    private static final List<String> COMMON_VACCINES = List.of(
+            "bcg", "difteria", "hepatitis A", "hepatitis B", "hexavalente",
+            "influenza", "meningococo B", "polio", "refuerzo DPT",
+            "rotavirus", "sarampion", "tetanos", "triple viral", "tuberculosis", "varicela"
+    );
 
     private TuiSupport() {
     }
@@ -53,7 +67,7 @@ public final class TuiSupport {
 
     public static void showPatientDetail(WindowBasedTextGUI gui, PacienteDto p, Integer edad) {
         StringBuilder sb = new StringBuilder();
-        sb.append("Nombre: ").append(p.nombre()).append('\n');
+        sb.append("Nombre: ").append(p.nombreVisible()).append('\n');
         sb.append("Fecha de nacimiento: ").append(p.fechaNacimiento());
         if (edad != null) {
             sb.append(" (").append(edad).append(" años)");
@@ -75,6 +89,90 @@ public final class TuiSupport {
             }
         }
         MessageDialog.showMessageDialog(gui, "Expediente del Paciente", sb.toString(), MessageDialogButton.OK);
+    }
+
+    public static String pickPatientWithSuggestions(
+            WindowBasedTextGUI gui,
+            VacunasClientService service,
+            String title,
+            Runnable onToggleTheme,
+            Consumer<ServiceResult<?>> onTelemetry) {
+        try {
+            ServiceResult<PatientNamesResponse> res = service.listPatientNames();
+            if (onTelemetry != null) {
+                onTelemetry.accept(res);
+            }
+            return pickWithSuggestions(
+                    gui,
+                    title,
+                    "Filtrar paciente (sin comas ni acentos):",
+                    res.data().names(),
+                    onToggleTheme);
+        } catch (ClientException ex) {
+            showError(gui, "Error obteniendo sugerencias", ex.getMessage());
+            return null;
+        }
+    }
+
+    public static String pickVaccineWithSuggestions(
+            WindowBasedTextGUI gui,
+            String title,
+            Runnable onToggleTheme) {
+        return pickWithSuggestions(
+                gui,
+                title,
+                "Filtrar vacuna:",
+                COMMON_VACCINES,
+                onToggleTheme);
+    }
+
+    public static String pickWithSuggestions(
+            WindowBasedTextGUI gui,
+            String title,
+            String promptLabel,
+            List<String> candidates,
+            Runnable onToggleTheme) {
+
+        BasicWindow dialog = new BasicWindow(title);
+        dialog.setHints(List.of(Window.Hint.CENTERED));
+
+        final String[] chosen = {null};
+        Panel root = new Panel(new LinearLayout(Direction.VERTICAL));
+        TextBox filterBox = new TextBox(new TerminalSize(44, 1));
+        ActionListBox listBox = new ActionListBox(new TerminalSize(46, 9));
+
+        Runnable refreshList = () -> {
+            listBox.clearItems();
+            String query = filterBox.getText();
+            List<String> filtered = candidates.stream()
+                    .map(item -> new Ranked(item, NombreFormato.rankMatch(item, query)))
+                    .filter(r -> r.rank >= 0)
+                    .sorted(Comparator.comparingInt((Ranked r) -> r.rank)
+                            .thenComparing(r -> r.value, String.CASE_INSENSITIVE_ORDER))
+                    .map(r -> r.value)
+                    .toList();
+            for (String item : filtered) {
+                listBox.addItem(item, () -> {
+                    chosen[0] = item;
+                    dialog.close();
+                });
+            }
+        };
+
+        filterBox.setTextChangeListener((newText, changedByUser) -> refreshList.run());
+        refreshList.run();
+
+        root.addComponent(new Label(promptLabel));
+        root.addComponent(filterBox);
+        root.addComponent(new EmptySpace(new TerminalSize(1, 1)));
+        root.addComponent(listBox);
+        root.addComponent(new EmptySpace(new TerminalSize(1, 1)));
+        root.addComponent(new Button("Cancelar [Esc]", dialog::close));
+
+        dialog.setComponent(root);
+        attachGlobalHotkeys(dialog, onToggleTheme, dialog::close);
+        gui.addWindowAndWait(dialog);
+        return chosen[0];
     }
 
     public static void attachGlobalHotkeys(
@@ -104,5 +202,8 @@ public final class TuiSupport {
             }
         }
         return bar;
+    }
+
+    private record Ranked(String value, int rank) {
     }
 }

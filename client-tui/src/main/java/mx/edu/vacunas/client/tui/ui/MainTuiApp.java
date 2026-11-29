@@ -109,7 +109,7 @@ public final class MainTuiApp {
                 () -> executeGuarded(() -> PatientManagementDialogs.showMenu(gui, service, this::toggleTheme, this::updateTelemetry))));
         menuPanel.addComponent(new Button("3. Gestión de Vacunas (Aplicada, Próxima, Editar/Eliminar)",
                 () -> executeGuarded(() -> VaccineManagementDialogs.showMenu(gui, service, workDate, this::toggleTheme, this::updateTelemetry))));
-        menuPanel.addComponent(new Button("4. Consultas y Agenda (Mes actual, Próximos 7 días, Edades)",
+        menuPanel.addComponent(new Button("4. Consultas y Agenda (Mes actual, Agenda próxima, Edades)",
                 () -> executeGuarded(() -> QueriesAgendaDialogs.showMenu(gui, service, workDate, this::toggleTheme, this::updateTelemetry))));
         menuPanel.addComponent(new Button("5. Estadísticas (Aplicadas última semana, Próxima siguiente mes)",
                 () -> executeGuarded(() -> StatisticsDialogs.showMenu(gui, service, workDate, this::toggleTheme, this::updateTelemetry))));

@@ -5,6 +5,7 @@ import mx.edu.vacunas.client.gui.theme.ThemeManager;
 import mx.edu.vacunas.client.gui.ui.components.*;
 import mx.edu.vacunas.common.model.TipoVacuna;
 import mx.edu.vacunas.common.parser.FechaParser;
+import mx.edu.vacunas.common.parser.NombreFormato;
 import mx.edu.vacunas.common.parser.PacienteFileSerializer;
 import mx.edu.vacunas.common.protocol.dto.*;
 import mx.edu.vacunas.common.theme.CatppuccinPalette;
@@ -24,12 +25,15 @@ public class PatientManagementPanel extends JPanel {
 
     private final VacunasClientService service;
     private final ThreadTelemetryBar telemetryBar;
+    private final SuggestionCatalog suggestionCatalog;
     private final Runnable onDataMutated;
 
     private final JTabbedPane tabs = new JTabbedPane();
 
-    // Tab 0: Registrar Nuevo
-    private final JTextField newNameField = new JTextField(26);
+    // Tab 0: Registrar Nuevo (campos naturales sin requerir comas)
+    private final JTextField newFirstNamesField = new JTextField(22);
+    private final JTextField newFirstSurnameField = new JTextField(18);
+    private final JTextField newSecondSurnameField = new JTextField(18);
     private final JTextField newBirthField = new JTextField("15/05/2023", 12);
     private final JComboBox<TipoVacuna> stagingTypeBox = new JComboBox<>(TipoVacuna.values());
     private final JTextField stagingVacNameField = new JTextField(18);
@@ -45,7 +49,9 @@ public class PatientManagementPanel extends JPanel {
     private final JTable editResultsTable;
     private final List<PacienteDto> editResults = new ArrayList<>();
     private final JLabel editOriginalLabel = new JLabel("-");
-    private final JTextField editNewNameField = new JTextField(26);
+    private final JTextField editFirstNamesField = new JTextField(22);
+    private final JTextField editFirstSurnameField = new JTextField(18);
+    private final JTextField editSecondSurnameField = new JTextField(18);
     private final JTextField editNewBirthField = new JTextField(12);
     private String selectedOriginalName;
 
@@ -61,10 +67,12 @@ public class PatientManagementPanel extends JPanel {
     public PatientManagementPanel(
             VacunasClientService service,
             ThreadTelemetryBar telemetryBar,
+            SuggestionCatalog suggestionCatalog,
             LocalDate initialDate,
             Runnable onDataMutated) {
         this.service = service;
         this.telemetryBar = telemetryBar;
+        this.suggestionCatalog = suggestionCatalog;
         this.onDataMutated = onDataMutated;
         this.stagingVacDateField.setText(FechaParser.format(initialDate));
 
@@ -76,7 +84,7 @@ public class PatientManagementPanel extends JPanel {
         titleStack.setOpaque(false);
         JLabel title = new JLabel("Gestión de Pacientes");
         title.setFont(ThemeManager.uiBoldFont().deriveFont(18f));
-        JLabel subtitle = new JLabel("Alta al final del archivo y modificación/eliminación preservando el orden original en pacientes.txt");
+        JLabel subtitle = new JLabel("Captura natural por nombre y apellidos (almacén preservado con orden original)");
         subtitle.setFont(ThemeManager.uiFont().deriveFont(12.5f));
         titleStack.add(title);
         titleStack.add(subtitle);
@@ -114,16 +122,19 @@ public class PatientManagementPanel extends JPanel {
         gbc.fill = GridBagConstraints.HORIZONTAL;
         gbc.anchor = GridBagConstraints.WEST;
 
-        addFormRow(form, gbc, 0, "Nombre completo del paciente:", newNameField);
-        addFormRow(form, gbc, 1, "Fecha de nacimiento (DD/MM/AAAA):", newBirthField);
+        addFormRow(form, gbc, 0, "Nombre(s):", newFirstNamesField);
+        addFormRow(form, gbc, 1, "Primer apellido:", newFirstSurnameField);
+        addFormRow(form, gbc, 2, "Segundo apellido (opcional):", newSecondSurnameField);
+        addFormRow(form, gbc, 3, "Fecha de nacimiento (DD/MM/AAAA):", newBirthField);
 
-        gbc.gridx = 0; gbc.gridy = 2; gbc.gridwidth = 2;
+        gbc.gridx = 0; gbc.gridy = 4; gbc.gridwidth = 2;
         form.add(new JSeparator(), gbc);
 
         gbc.gridwidth = 1;
-        addFormRow(form, gbc, 3, "Vacuna inicial - Tipo (opcional):", stagingTypeBox);
-        addFormRow(form, gbc, 4, "Nombre de vacuna (opcional):", stagingVacNameField);
-        addFormRow(form, gbc, 5, "Fecha de vacuna (DD/MM/AAAA):", stagingVacDateField);
+        addFormRow(form, gbc, 5, "Vacuna inicial - Tipo (opcional):", stagingTypeBox);
+        addFormRow(form, gbc, 6, "Nombre de vacuna (opcional):", stagingVacNameField);
+        addFormRow(form, gbc, 7, "Fecha de vacuna (DD/MM/AAAA):", stagingVacDateField);
+        AutoSuggestSupport.install(stagingVacNameField, suggestionCatalog::vaccineNames, null);
 
         JPanel stageBtns = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
         stageBtns.setOpaque(false);
@@ -134,10 +145,10 @@ public class PatientManagementPanel extends JPanel {
         stageBtns.add(addVacBtn);
         stageBtns.add(clearVacBtn);
 
-        gbc.gridx = 0; gbc.gridy = 6; gbc.gridwidth = 2;
+        gbc.gridx = 0; gbc.gridy = 8; gbc.gridwidth = 2;
         form.add(stageBtns, gbc);
 
-        gbc.gridy = 7; gbc.weighty = 1.0; gbc.fill = GridBagConstraints.BOTH;
+        gbc.gridy = 9; gbc.weighty = 1.0; gbc.fill = GridBagConstraints.BOTH;
         JScrollPane chipsScroll = new JScrollPane(stagedChipsPanel);
         chipsScroll.setBorder(BorderFactory.createEmptyBorder());
         chipsScroll.setOpaque(false);
@@ -164,7 +175,13 @@ public class PatientManagementPanel extends JPanel {
 
         RoundedCardPanel searchBar = new RoundedCardPanel(new FlowLayout(FlowLayout.LEFT, 10, 2));
         JButton searchBtn = GuiHelpers.createPrimaryButton("Buscar");
-        searchBtn.addActionListener(e -> runSearch(editSearchModeBox, editSearchField, editResults, editResultsModel));
+        Runnable doSearch = () -> runSearch(editSearchModeBox, editSearchField, editResults, editResultsModel);
+        searchBtn.addActionListener(e -> doSearch.run());
+        editSearchField.addActionListener(e -> doSearch.run());
+        AutoSuggestSupport.install(
+                editSearchField,
+                () -> editSearchModeBox.getSelectedIndex() == 0 ? suggestionCatalog.patientNames() : List.of(),
+                selected -> doSearch.run());
         searchBar.add(new JLabel("Criterio:"));
         searchBar.add(editSearchModeBox);
         searchBar.add(editSearchField);
@@ -185,7 +202,7 @@ public class PatientManagementPanel extends JPanel {
         tableCard.add(scroll, BorderLayout.CENTER);
 
         RoundedCardPanel editorCard = new RoundedCardPanel(new BorderLayout(0, 12));
-        editorCard.setPreferredSize(new Dimension(380, 0));
+        editorCard.setPreferredSize(new Dimension(410, 0));
         JLabel hdr = new JLabel("Datos a Modificar");
         hdr.setFont(ThemeManager.uiBoldFont().deriveFont(15f));
         editorCard.add(hdr, BorderLayout.NORTH);
@@ -198,10 +215,12 @@ public class PatientManagementPanel extends JPanel {
         gbc.anchor = GridBagConstraints.WEST;
 
         editOriginalLabel.setFont(ThemeManager.monoFont().deriveFont(Font.BOLD, 12.5f));
-        addFormRow(form, gbc, 0, "Registro original:", editOriginalLabel);
-        addFormRow(form, gbc, 1, "Nuevo nombre:", editNewNameField);
-        addFormRow(form, gbc, 2, "Nueva fecha nac.:", editNewBirthField);
-        gbc.gridy = 3; gbc.weighty = 1.0;
+        addFormRow(form, gbc, 0, "Registro:", editOriginalLabel);
+        addFormRow(form, gbc, 1, "Nombre(s):", editFirstNamesField);
+        addFormRow(form, gbc, 2, "Primer apellido:", editFirstSurnameField);
+        addFormRow(form, gbc, 3, "Segundo apellido:", editSecondSurnameField);
+        addFormRow(form, gbc, 4, "Fecha nac.:", editNewBirthField);
+        gbc.gridy = 5; gbc.weighty = 1.0;
         form.add(Box.createGlue(), gbc);
         editorCard.add(form, BorderLayout.CENTER);
 
@@ -227,7 +246,13 @@ public class PatientManagementPanel extends JPanel {
 
         RoundedCardPanel searchBar = new RoundedCardPanel(new FlowLayout(FlowLayout.LEFT, 10, 2));
         JButton searchBtn = GuiHelpers.createPrimaryButton("Buscar");
-        searchBtn.addActionListener(e -> runSearch(delSearchModeBox, delSearchField, delResults, delResultsModel));
+        Runnable doSearch = () -> runSearch(delSearchModeBox, delSearchField, delResults, delResultsModel);
+        searchBtn.addActionListener(e -> doSearch.run());
+        delSearchField.addActionListener(e -> doSearch.run());
+        AutoSuggestSupport.install(
+                delSearchField,
+                () -> delSearchModeBox.getSelectedIndex() == 0 ? suggestionCatalog.patientNames() : List.of(),
+                selected -> doSearch.run());
         searchBar.add(new JLabel("Criterio:"));
         searchBar.add(delSearchModeBox);
         searchBar.add(delSearchField);
@@ -263,11 +288,11 @@ public class PatientManagementPanel extends JPanel {
     public void openForEdit(PacienteDto p) {
         tabs.setSelectedIndex(1);
         editSearchModeBox.setSelectedIndex(0);
-        editSearchField.setText(p.nombre());
+        editSearchField.setText(p.nombreVisible());
         editResults.clear();
         editResults.add(p);
         editResultsModel.setRowCount(0);
-        editResultsModel.addRow(new Object[]{p.nombre(), p.fechaNacimiento(), p.aplicadas().size(), p.proximas().size()});
+        editResultsModel.addRow(new Object[]{p.nombreVisible(), p.fechaNacimiento(), p.aplicadas().size(), p.proximas().size()});
         editResultsTable.setRowSelectionInterval(0, 0);
         loadPatientIntoEditor(p);
     }
@@ -275,19 +300,22 @@ public class PatientManagementPanel extends JPanel {
     public void openForDelete(PacienteDto p) {
         tabs.setSelectedIndex(2);
         delSearchModeBox.setSelectedIndex(0);
-        delSearchField.setText(p.nombre());
+        delSearchField.setText(p.nombreVisible());
         delResults.clear();
         delResults.add(p);
         delResultsModel.setRowCount(0);
-        delResultsModel.addRow(new Object[]{p.nombre(), p.fechaNacimiento(), p.aplicadas().size(), p.proximas().size()});
+        delResultsModel.addRow(new Object[]{p.nombreVisible(), p.fechaNacimiento(), p.aplicadas().size(), p.proximas().size()});
         delResultsTable.setRowSelectionInterval(0, 0);
         selectPatientForDeletion(p);
     }
 
     private void loadPatientIntoEditor(PacienteDto p) {
         this.selectedOriginalName = p.nombre();
-        editOriginalLabel.setText(p.nombre());
-        editNewNameField.setText(p.nombre());
+        editOriginalLabel.setText(p.nombreVisible());
+        NombreFormato.NameParts parts = NombreFormato.splitForForm(p.nombre());
+        editFirstNamesField.setText(parts.nombres());
+        editFirstSurnameField.setText(parts.primerApellido());
+        editSecondSurnameField.setText(parts.segundoApellido());
         editNewBirthField.setText(p.fechaNacimiento());
     }
 
@@ -295,7 +323,7 @@ public class PatientManagementPanel extends JPanel {
         this.selectedToDelete = p;
         delTargetLabel.setText(String.format(
                 "Seleccionado: %s (%s) | Aplicadas: %d | Próximas: %d",
-                p.nombre(), p.fechaNacimiento(), p.aplicadas().size(), p.proximas().size()));
+                p.nombreVisible(), p.fechaNacimiento(), p.aplicadas().size(), p.proximas().size()));
     }
 
     private void runSearch(
@@ -324,7 +352,7 @@ public class PatientManagementPanel extends JPanel {
                     targetModel.setRowCount(0);
                     for (PacienteDto p : targetList) {
                         targetModel.addRow(new Object[]{
-                                p.nombre(), p.fechaNacimiento(), p.aplicadas().size(), p.proximas().size()
+                                p.nombreVisible(), p.fechaNacimiento(), p.aplicadas().size(), p.proximas().size()
                         });
                     }
                     if (targetList.isEmpty()) {
@@ -373,10 +401,14 @@ public class PatientManagementPanel extends JPanel {
             return;
         }
         try {
-            PacienteFileSerializer.validatePatientName(newNameField.getText());
+            String storageName = NombreFormato.toStorageName(
+                    newFirstNamesField.getText(),
+                    newFirstSurnameField.getText(),
+                    newSecondSurnameField.getText());
+            PacienteFileSerializer.validatePatientName(storageName);
             LocalDate birth = FechaParser.parse(newBirthField.getText());
             AddPatientRequest req = new AddPatientRequest(
-                    newNameField.getText().trim(),
+                    storageName,
                     FechaParser.format(birth),
                     List.copyOf(stagedApplied),
                     List.copyOf(stagedUpcoming));
@@ -387,13 +419,15 @@ public class PatientManagementPanel extends JPanel {
                     "Registrando nuevo paciente...",
                     () -> service.addPatient(req),
                     result -> {
-                        newNameField.setText("");
+                        newFirstNamesField.setText("");
+                        newFirstSurnameField.setText("");
+                        newSecondSurnameField.setText("");
                         clearStagedVaccines();
                         onDataMutated.run();
                         JOptionPane.showMessageDialog(
                                 this,
-                                "Paciente '" + result.data().paciente().nombre()
-                                        + "' registrado al final de pacientes.txt.\nTotal: " + result.data().totalPatients(),
+                                "Paciente '" + result.data().paciente().nombreVisible()
+                                        + "' registrado correctamente.\nTotal de pacientes: " + result.data().totalPatients(),
                                 "Registro Exitoso",
                                 JOptionPane.INFORMATION_MESSAGE);
                     },
@@ -412,11 +446,15 @@ public class PatientManagementPanel extends JPanel {
             return;
         }
         try {
-            PacienteFileSerializer.validatePatientName(editNewNameField.getText());
+            String storageNewName = NombreFormato.toStorageName(
+                    editFirstNamesField.getText(),
+                    editFirstSurnameField.getText(),
+                    editSecondSurnameField.getText());
+            PacienteFileSerializer.validatePatientName(storageNewName);
             LocalDate birth = FechaParser.parse(editNewBirthField.getText());
             UpdatePatientRequest req = new UpdatePatientRequest(
                     selectedOriginalName,
-                    editNewNameField.getText().trim(),
+                    storageNewName,
                     FechaParser.format(birth));
             GuiHelpers.runAsync(
                     this,
@@ -429,7 +467,8 @@ public class PatientManagementPanel extends JPanel {
                         onDataMutated.run();
                         JOptionPane.showMessageDialog(
                                 this,
-                                "Paciente actualizado conservando su posición en pacientes.txt.",
+                                "Paciente '" + result.data().paciente().nombreVisible()
+                                        + "' actualizado conservando su posición en pacientes.txt.",
                                 "Actualización Exitosa",
                                 JOptionPane.INFORMATION_MESSAGE);
                     },
@@ -449,7 +488,7 @@ public class PatientManagementPanel extends JPanel {
         }
         int confirm = JOptionPane.showConfirmDialog(
                 this,
-                "¿Seguro que deseas eliminar permanentemente el expediente de '" + selectedToDelete.nombre() + "'?",
+                "¿Seguro que deseas eliminar permanentemente el expediente de '" + selectedToDelete.nombreVisible() + "'?",
                 "Confirmar Eliminación",
                 JOptionPane.YES_NO_OPTION,
                 JOptionPane.WARNING_MESSAGE);
@@ -457,7 +496,7 @@ public class PatientManagementPanel extends JPanel {
             return;
         }
 
-        String targetName = selectedToDelete.nombre();
+        String targetName = selectedToDelete.nombreVisible();
         GuiHelpers.runAsync(
                 this,
                 service,
@@ -472,7 +511,7 @@ public class PatientManagementPanel extends JPanel {
                     onDataMutated.run();
                     JOptionPane.showMessageDialog(
                             this,
-                            "Paciente '" + result.data().deletedPaciente().nombre()
+                            "Paciente '" + result.data().deletedPaciente().nombreVisible()
                                     + "' eliminado.\nRestantes: " + result.data().totalPatients(),
                             "Eliminación Exitosa",
                             JOptionPane.INFORMATION_MESSAGE);

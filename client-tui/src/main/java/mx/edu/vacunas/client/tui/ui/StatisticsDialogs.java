@@ -144,6 +144,14 @@ public final class StatisticsDialogs {
         filterRow.addComponent(new Label(" Fecha: "));
         filterRow.addComponent(dateBox);
         filterRow.addComponent(new EmptySpace(new TerminalSize(1, 1)));
+        filterRow.addComponent(new Button("Sugerir", () -> {
+            String picked = TuiSupport.pickVaccineWithSuggestions(gui, "Elegir Vacuna", onToggleTheme);
+            if (picked != null) {
+                vaccineBox.setText(picked);
+                calc.run();
+            }
+        }));
+        filterRow.addComponent(new EmptySpace(new TerminalSize(1, 1)));
         filterRow.addComponent(new Button("Calcular", calc));
         filterRow.addComponent(new EmptySpace(new TerminalSize(1, 1)));
         filterRow.addComponent(new Button("Cerrar [Esc]", window::close));

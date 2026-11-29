@@ -2,8 +2,10 @@ package mx.edu.vacunas.client.gui.ui.views;
 
 import mx.edu.vacunas.client.core.VacunasClientService;
 import mx.edu.vacunas.client.gui.theme.ThemeManager;
+import mx.edu.vacunas.client.gui.ui.components.AutoSuggestSupport;
 import mx.edu.vacunas.client.gui.ui.components.GuiHelpers;
 import mx.edu.vacunas.client.gui.ui.components.RoundedCardPanel;
+import mx.edu.vacunas.client.gui.ui.components.SuggestionCatalog;
 import mx.edu.vacunas.client.gui.ui.components.ThreadTelemetryBar;
 import mx.edu.vacunas.common.parser.FechaParser;
 import mx.edu.vacunas.common.protocol.dto.*;
@@ -36,12 +38,17 @@ public class StatisticsPanel extends JPanel {
     private final JLabel nextMonthSubtitle = new JLabel("Mes objetivo: -");
     private final DefaultTableModel nextMonthModel;
 
-    public StatisticsPanel(VacunasClientService service, ThreadTelemetryBar telemetryBar, LocalDate initialDate) {
+    public StatisticsPanel(
+            VacunasClientService service,
+            ThreadTelemetryBar telemetryBar,
+            SuggestionCatalog suggestionCatalog,
+            LocalDate initialDate) {
         this.service = service;
         this.telemetryBar = telemetryBar;
         String dateText = FechaParser.format(initialDate);
         this.lastWeekDateField = new JTextField(dateText, 11);
         this.nextMonthDateField = new JTextField(dateText, 11);
+        AutoSuggestSupport.install(nextMonthVaccineField, suggestionCatalog::vaccineNames, v -> calculateNextMonth());
 
         setLayout(new BorderLayout(16, 14));
         setOpaque(false);

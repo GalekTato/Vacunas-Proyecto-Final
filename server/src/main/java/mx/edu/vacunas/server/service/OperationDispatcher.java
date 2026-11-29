@@ -106,8 +106,7 @@ public final class OperationDispatcher {
                 case UPCOMING_VACCINE_NEXT_7_DAYS -> {
                     metrics.recordRead();
                     UpcomingNext7DaysRequest req = ProtocolCodec.fromJsonNode(request.payload(), UpcomingNext7DaysRequest.class);
-                    LocalDate workDate = FechaParser.parse(req.workDate());
-                    yield engine.upcomingVaccineNext7Days(req.vaccineName(), workDate);
+                    yield engine.upcomingVaccineNext7Days(req);
                 }
                 case APPLIED_VACCINES_CURRENT_MONTH -> {
                     metrics.recordRead();

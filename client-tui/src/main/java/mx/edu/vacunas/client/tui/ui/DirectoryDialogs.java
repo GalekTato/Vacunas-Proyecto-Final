@@ -134,7 +134,7 @@ public final class DirectoryDialogs {
                     PacienteDto p = data.items().get(i);
                     table.getTableModel().addRow(
                             String.valueOf(startIndex + i + 1),
-                            p.nombre(),
+                            p.nombreVisible(),
                             p.fechaNacimiento(),
                             String.valueOf(p.aplicadas().size()),
                             String.valueOf(p.proximas().size()));
@@ -228,10 +228,17 @@ public final class DirectoryDialogs {
 
         Panel root = new Panel(new LinearLayout(Direction.VERTICAL));
         TextBox nameBox = new TextBox(new TerminalSize(34, 1));
-        root.addComponent(new Label("Nombre exacto del paciente:"));
+        root.addComponent(new Label("Nombre del paciente (sin comas ni acentos):"));
         root.addComponent(nameBox);
         root.addComponent(new EmptySpace(new TerminalSize(1, 1)));
         root.addComponent(TuiSupport.spacedHorizontalButtons(
+                new Button("Sugerencias...", () -> {
+                    String picked = TuiSupport.pickPatientWithSuggestions(
+                            gui, service, "Elegir Paciente", onToggleTheme, onTelemetry);
+                    if (picked != null) {
+                        nameBox.setText(picked);
+                    }
+                }),
                 new Button("Consultar", () -> {
                     try {
                         ServiceResult<PatientDetailResponse> res = service.getPatientDetail(nameBox.getText(), workDate);

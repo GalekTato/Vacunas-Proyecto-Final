@@ -2,8 +2,10 @@ package mx.edu.vacunas.client.gui.ui.views;
 
 import mx.edu.vacunas.client.core.VacunasClientService;
 import mx.edu.vacunas.client.gui.theme.ThemeManager;
+import mx.edu.vacunas.client.gui.ui.components.AutoSuggestSupport;
 import mx.edu.vacunas.client.gui.ui.components.GuiHelpers;
 import mx.edu.vacunas.client.gui.ui.components.RoundedCardPanel;
+import mx.edu.vacunas.client.gui.ui.components.SuggestionCatalog;
 import mx.edu.vacunas.client.gui.ui.components.ThreadTelemetryBar;
 import mx.edu.vacunas.common.model.TipoVacuna;
 import mx.edu.vacunas.common.parser.FechaParser;
@@ -57,6 +59,7 @@ public class VaccineManagementPanel extends JPanel {
     public VaccineManagementPanel(
             VacunasClientService service,
             ThreadTelemetryBar telemetryBar,
+            SuggestionCatalog suggestionCatalog,
             LocalDate initialDate,
             Runnable onDataMutated) {
         this.service = service;
@@ -76,7 +79,7 @@ public class VaccineManagementPanel extends JPanel {
         titleStack.setOpaque(false);
         JLabel title = new JLabel("Gestión de Vacunas");
         title.setFont(ThemeManager.uiBoldFont().deriveFont(18f));
-        JLabel subtitle = new JLabel("Registro de dosis aplicadas, programación de próximas y edición/eliminación conservando orden en pacientes.txt");
+        JLabel subtitle = new JLabel("Registro de dosis aplicadas, programación de próximas y edición/eliminación con sugerencias");
         subtitle.setFont(ThemeManager.uiFont().deriveFont(12.5f));
         titleStack.add(title);
         titleStack.add(subtitle);
@@ -93,6 +96,13 @@ public class VaccineManagementPanel extends JPanel {
         };
         upcomingTable = GuiHelpers.createStyledTable(upcomingModel);
         upcomingTable.getColumnModel().getColumn(0).setMaxWidth(45);
+
+        AutoSuggestSupport.install(appPatientField, suggestionCatalog::patientNames, null);
+        AutoSuggestSupport.install(appVacNameField, suggestionCatalog::vaccineNames, null);
+        AutoSuggestSupport.install(proxPatientField, suggestionCatalog::patientNames, null);
+        AutoSuggestSupport.install(proxVacNameField, suggestionCatalog::vaccineNames, null);
+        AutoSuggestSupport.install(editPatientField, suggestionCatalog::patientNames, this::loadPatientVaccines);
+        AutoSuggestSupport.install(editVacNameField, suggestionCatalog::vaccineNames, null);
 
         tabs.addTab("Registrar Aplicación", buildApplyTab());
         tabs.addTab("Agregar Próxima", buildUpcomingTab());
@@ -116,7 +126,7 @@ public class VaccineManagementPanel extends JPanel {
         gbc.fill = GridBagConstraints.HORIZONTAL;
         gbc.anchor = GridBagConstraints.WEST;
 
-        addRow(form, gbc, 0, "Nombre exacto del paciente:", appPatientField);
+        addRow(form, gbc, 0, "Paciente (con sugerencias):", appPatientField);
         addRow(form, gbc, 1, "Nombre de vacuna aplicada:", appVacNameField);
         addRow(form, gbc, 2, "Fecha de aplicación (DD/MM/AAAA):", appVacDateField);
 
@@ -151,7 +161,7 @@ public class VaccineManagementPanel extends JPanel {
         gbc.fill = GridBagConstraints.HORIZONTAL;
         gbc.anchor = GridBagConstraints.WEST;
 
-        addRow(form, gbc, 0, "Nombre exacto del paciente:", proxPatientField);
+        addRow(form, gbc, 0, "Paciente (con sugerencias):", proxPatientField);
         addRow(form, gbc, 1, "Nombre de vacuna próxima:", proxVacNameField);
         addRow(form, gbc, 2, "Fecha programada (DD/MM/AAAA):", proxVacDateField);
         gbc.gridy = 3; gbc.gridwidth = 2; gbc.weighty = 1.0;
@@ -177,15 +187,15 @@ public class VaccineManagementPanel extends JPanel {
         RoundedCardPanel searchBar = new RoundedCardPanel(new FlowLayout(FlowLayout.LEFT, 10, 2));
         JButton loadBtn = GuiHelpers.createPrimaryButton("Cargar Vacunas");
         loadBtn.addActionListener(e -> loadPatientVaccines(editPatientField.getText()));
+        editPatientField.addActionListener(e -> loadPatientVaccines(editPatientField.getText()));
         loadedPatientLabel.setFont(ThemeManager.uiBoldFont());
-        searchBar.add(new JLabel("Nombre exacto del paciente:"));
+        searchBar.add(new JLabel("Paciente (con sugerencias):"));
         searchBar.add(editPatientField);
         searchBar.add(loadBtn);
         searchBar.add(Box.createHorizontalStrut(8));
         searchBar.add(loadedPatientLabel);
         wrapper.add(searchBar, BorderLayout.NORTH);
 
-        // Dos tablas lado a lado
         appliedTable.getSelectionModel().addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting() && appliedTable.getSelectedRow() >= 0) {
                 upcomingTable.clearSelection();
@@ -222,7 +232,6 @@ public class VaccineManagementPanel extends JPanel {
         tablesSplit.setBorder(BorderFactory.createEmptyBorder());
         wrapper.add(tablesSplit, BorderLayout.CENTER);
 
-        // Editor inferior
         RoundedCardPanel editor = new RoundedCardPanel(new FlowLayout(FlowLayout.LEFT, 10, 4));
         selectedTypeLabel.setFont(ThemeManager.monoFont().deriveFont(Font.BOLD, 12f));
         JButton updateBtn = GuiHelpers.createPrimaryButton("Guardar Cambios");
@@ -288,7 +297,7 @@ public class VaccineManagementPanel extends JPanel {
         editVacNameField.setText("");
         editVacDateField.setText("");
 
-        loadedPatientLabel.setText(paciente.nombre());
+        loadedPatientLabel.setText(paciente.nombreVisible());
         appliedModel.setRowCount(0);
         for (int i = 0; i < paciente.aplicadas().size(); i++) {
             VacunaDto v = paciente.aplicadas().get(i);
@@ -345,7 +354,7 @@ public class VaccineManagementPanel extends JPanel {
                         onDataMutated.run();
                         JOptionPane.showMessageDialog(
                                 this,
-                                "Aplicación registrada para '" + result.data().paciente().nombre() + "'."
+                                "Aplicación registrada para '" + result.data().paciente().nombreVisible() + "'."
                                         + (result.data().removedFromUpcoming() ? "\nSe retiró automáticamente de próximas." : ""),
                                 "Registro Exitoso",
                                 JOptionPane.INFORMATION_MESSAGE);
@@ -383,7 +392,7 @@ public class VaccineManagementPanel extends JPanel {
                         onDataMutated.run();
                         JOptionPane.showMessageDialog(
                                 this,
-                                "Vacuna próxima agregada a '" + result.data().paciente().nombre() + "'.",
+                                "Vacuna próxima agregada a '" + result.data().paciente().nombreVisible() + "'.",
                                 "Programación Exitosa",
                                 JOptionPane.INFORMATION_MESSAGE);
                     },
@@ -411,7 +420,7 @@ public class VaccineManagementPanel extends JPanel {
             } else {
                 int confirm = JOptionPane.showConfirmDialog(
                         this,
-                        "¿Eliminar la vacuna seleccionada del expediente de '" + loadedPatient.nombre() + "'?",
+                        "¿Eliminar la vacuna seleccionada del expediente de '" + loadedPatient.nombreVisible() + "'?",
                         "Confirmar Eliminación",
                         JOptionPane.YES_NO_OPTION,
                         JOptionPane.WARNING_MESSAGE);

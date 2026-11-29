@@ -2,6 +2,7 @@ package mx.edu.vacunas.common.protocol.dto;
 
 import mx.edu.vacunas.common.model.Paciente;
 import mx.edu.vacunas.common.parser.FechaParser;
+import mx.edu.vacunas.common.parser.NombreFormato;
 
 import java.util.List;
 
@@ -14,6 +15,10 @@ public record PacienteDto(
     public PacienteDto {
         aplicadas = aplicadas == null ? List.of() : List.copyOf(aplicadas);
         proximas = proximas == null ? List.of() : List.copyOf(proximas);
+    }
+
+    public String nombreVisible() {
+        return NombreFormato.toDisplayName(nombre);
     }
 
     public static PacienteDto fromModel(Paciente paciente) {

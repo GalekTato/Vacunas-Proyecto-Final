@@ -4,6 +4,7 @@ import mx.edu.vacunas.client.core.VacunasClientService;
 import mx.edu.vacunas.client.gui.theme.ThemeManager;
 import mx.edu.vacunas.client.gui.ui.components.*;
 import mx.edu.vacunas.common.parser.FechaParser;
+import mx.edu.vacunas.common.parser.NombreFormato;
 import mx.edu.vacunas.common.protocol.dto.*;
 import mx.edu.vacunas.common.theme.CatppuccinPalette;
 
@@ -16,7 +17,6 @@ import java.awt.*;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.function.Consumer;
 
 /**
@@ -60,7 +60,7 @@ public class DirectoryPanel extends JPanel {
 
     // Tab 2: Consulta Detallada
     private final JTextField searchDetailField = new JTextField(26);
-    private final JLabel singleNameLabel = new JLabel("Busque un paciente por nombre exacto");
+    private final JLabel singleNameLabel = new JLabel("Busque un paciente escribiendo su nombre");
     private final JLabel singleMetaLabel = new JLabel("Nacimiento: -  |  Edad: -");
     private final WrapPanel singleAppliedChips = new WrapPanel(6, 6);
     private final WrapPanel singleUpcomingChips = new WrapPanel(6, 6);
@@ -69,6 +69,7 @@ public class DirectoryPanel extends JPanel {
     public DirectoryPanel(
             VacunasClientService service,
             ThreadTelemetryBar telemetryBar,
+            SuggestionCatalog suggestionCatalog,
             LocalDate initialWorkDate,
             Consumer<PacienteDto> onEditPatient,
             Consumer<String> onManageVaccines,
@@ -198,7 +199,7 @@ public class DirectoryPanel extends JPanel {
         tab1Panel.add(namesCard, BorderLayout.CENTER);
 
         // --- TAB 2: Consulta Detallada ---
-        JPanel tab2Panel = buildSingleDetailTab();
+        JPanel tab2Panel = buildSingleDetailTab(suggestionCatalog);
 
         tabs.addTab("Completo (5 en 5)", tab0Panel);
         tabs.addTab("Solo Nombres", tab1Panel);
@@ -256,7 +257,7 @@ public class DirectoryPanel extends JPanel {
         quickVacBtn.addActionListener(e -> {
             PacienteDto sel = selectedPaginatedPatient();
             if (sel != null) {
-                onManageVaccines.accept(sel.nombre());
+                onManageVaccines.accept(sel.nombreVisible());
             }
         });
         quickDeleteBtn.addActionListener(e -> {
@@ -308,7 +309,7 @@ public class DirectoryPanel extends JPanel {
         return detailCard;
     }
 
-    private JPanel buildSingleDetailTab() {
+    private JPanel buildSingleDetailTab(SuggestionCatalog suggestionCatalog) {
         JPanel panel = new JPanel(new BorderLayout(0, 12));
         panel.setOpaque(false);
         panel.setBorder(new EmptyBorder(10, 0, 0, 0));
@@ -316,7 +317,9 @@ public class DirectoryPanel extends JPanel {
         RoundedCardPanel searchBar = new RoundedCardPanel(new FlowLayout(FlowLayout.LEFT, 10, 2));
         JButton searchBtn = GuiHelpers.createPrimaryButton("Consultar Expediente");
         searchBtn.addActionListener(e -> querySinglePatient(searchDetailField.getText()));
-        searchBar.add(new JLabel("Nombre exacto del paciente:"));
+        searchDetailField.addActionListener(e -> querySinglePatient(searchDetailField.getText()));
+        AutoSuggestSupport.install(searchDetailField, suggestionCatalog::patientNames, this::querySinglePatient);
+        searchBar.add(new JLabel("Paciente (escribe para ver sugerencias):"));
         searchBar.add(searchDetailField);
         searchBar.add(searchBtn);
         panel.add(searchBar, BorderLayout.NORTH);
@@ -343,7 +346,7 @@ public class DirectoryPanel extends JPanel {
         });
         vacSingleBtn.addActionListener(e -> {
             if (lastSinglePatient != null) {
-                onManageVaccines.accept(lastSinglePatient.nombre());
+                onManageVaccines.accept(lastSinglePatient.nombreVisible());
             }
         });
         hdrBtns.add(editSingleBtn);
@@ -405,7 +408,7 @@ public class DirectoryPanel extends JPanel {
         if (idx == 1) {
             loadNames();
         } else if (idx == 2 && lastSinglePatient != null) {
-            querySinglePatient(lastSinglePatient.nombre());
+            querySinglePatient(lastSinglePatient.nombreVisible());
         } else {
             loadPage(currentPage);
         }
@@ -435,7 +438,7 @@ public class DirectoryPanel extends JPanel {
                         PacienteDto p = data.items().get(i);
                         paginatedModel.addRow(new Object[]{
                                 startIdx + i + 1,
-                                p.nombre(),
+                                p.nombreVisible(),
                                 p.fechaNacimiento(),
                                 p.aplicadas().size(),
                                 p.proximas().size()
@@ -481,12 +484,11 @@ public class DirectoryPanel extends JPanel {
     }
 
     private void filterNamesLocally() {
-        String filter = namesFilterField.getText() == null
-                ? "" : namesFilterField.getText().trim().toLowerCase(Locale.ROOT);
+        String filter = namesFilterField.getText() == null ? "" : namesFilterField.getText().trim();
         namesModel.setRowCount(0);
         int count = 0;
         for (String name : allNames) {
-            if (filter.isEmpty() || name.toLowerCase(Locale.ROOT).contains(filter)) {
+            if (filter.isEmpty() || NombreFormato.matchesTokens(name, filter)) {
                 count++;
                 namesModel.addRow(new Object[]{count, name});
             }
@@ -522,7 +524,7 @@ public class DirectoryPanel extends JPanel {
                 result -> {
                     PatientDetailResponse data = result.data();
                     lastSinglePatient = data.paciente();
-                    singleNameLabel.setText(data.paciente().nombre());
+                    singleNameLabel.setText(data.paciente().nombreVisible());
                     singleMetaLabel.setText(String.format(
                             "Nacimiento: %s  |  Edad al %s: %d años",
                             data.paciente().fechaNacimiento(),
@@ -546,7 +548,7 @@ public class DirectoryPanel extends JPanel {
         if (p == null) {
             return;
         }
-        detailNameLabel.setText("<html>" + p.nombre() + "</html>");
+        detailNameLabel.setText("<html>" + p.nombreVisible() + "</html>");
         detailBirthLabel.setText("Nacimiento: " + p.fechaNacimiento());
         populateVaccineChips(appliedChipsPanel, upcomingChipsPanel, p);
     }
